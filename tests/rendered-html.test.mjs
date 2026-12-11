@@ -70,12 +70,9 @@ test("server-renders the recruiter-first portfolio", async () => {
   assert.doesNotMatch(html, /id="inference-second"/);
   assert.doesNotMatch(html, /id="post-training-second"/);
   assert.doesNotMatch(html, /id="(antigravity|mindscape)-microscope"/);
-  // One card per project on the home page, each opening the project's own page.
-  for (const id of ["post-training", "inference", "mindscape", "antigravity"]) {
-    assert.match(html, new RegExp(`class="pc-card vx-accent-[a-z]+" href="\\/${id}\\/"|href="\\/${id}\\/" class="pc-card`));
-    assert.doesNotMatch(html, new RegExp(`id="${id}"`));
-  }
-  assert.match(html, /250\+/);
+  assert.match(html, /href="\/inference[?#]/);
+  assert.match(html, /href="\/mindscape#mindscape-microscope"/);
+  assert.match(html, /href="\/antigravity#antigravity-microscope"/);
   // Roles are read as job descriptions: requirement on one side, typed evidence on the other.
   assert.match(html, /What each role asks for, and where I&#x27;ve already done it\./);
   assert.match(html, /class="pf-ev" data-kind="shipped"/);
@@ -114,9 +111,9 @@ test("renders both compute projects as complete, navigable flagship chapters", a
     assert.match(page, /vx-signal-ticker-track-base/);
   }
   for (const [i, id] of ["inference", "post-training"].entries()) {
-    assert.match(main, new RegExp(`href="/${id}/"`));
+    assert.match(main, new RegExp(`href="#${id}"`));
+    assert.match(main, new RegExp(`id="${id}"`));
     assert.doesNotMatch(main, new RegExp(`id="${id}-microscope"`));
-    assert.match(deep[i], new RegExp(`id="${id}"`));
     assert.match(deep[i], new RegExp(`id="${id}-microscope"`));
     assert.match(deep[i], new RegExp(`id="${id}-study"`));
     assert.match(deep[i], new RegExp(`id="${id}-second"`));

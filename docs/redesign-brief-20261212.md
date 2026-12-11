@@ -12,19 +12,17 @@ static page was rejected: richness is not the thing to remove.
 
 ## Home page (`/`)
 
-Hero (unchanged) → What I'm built for (rebuilt) → project cards → research → contact. Six screens.
+Hero (unchanged) → What I'm built for (rebuilt) → Project index → four architecture chapters
+(post-training, inference, medical AI, interview AI) → research → contact.
 
-- Project cards: one per project, each with one headline result, an evidence label (Shipped,
-  Simulated study, R&D prototype), one small live picture and one link to the project's page.
-  The full architecture films moved to the project pages.
+- Each chapter keeps its live architecture film; its handoff button opens the project's own page.
 - Results pages (`*-second`), microscopes and laboratories are no longer on the home page.
 - The hero's last statement now names the current Wondershare Filmora internship.
 - Contact carries a QR code (GitHub Pages URL, which loads in mainland China) for booth visitors.
 
 ## Project pages
 
-- `/post-training`, `/inference`: what I built → the result → step by step → every figure.
-  The result page shows only the headline, the two aims and the result poster, with two links deeper.
+- `/post-training`, `/inference`: architecture → results page → laboratory → microscope.
 - `/antigravity`, `/mindscape`: architecture → microscope (previously only on the home page).
 - `/tour` removed: the home page is the tour, just branched.
 

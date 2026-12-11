@@ -5,9 +5,6 @@ import type { KeyboardEvent } from "react";
 import { useLanguage } from "./i18n";
 import { EVIDENCE_LABEL, FIT, type Bi } from "./profile/roles";
 import { withBase } from "./base-path";
-
-/** Projects live on their own pages; research stays on the home page. */
-const PROJECT_PAGES = ["#post-training", "#inference", "#mindscape", "#antigravity"];
 import "./live-scenes.css";
 import "./profile-section.css";
 
@@ -138,7 +135,7 @@ export function ProfileSection() {
               <ul className="pf-req-proofs">
                 {req.proofs.map((p, j) => (
                   <li key={j}>
-                    <a href={p.href === "resume" ? resume : PROJECT_PAGES.includes(p.href) ? withBase(`/${p.href.slice(1)}/`) : p.href} target={p.href === "resume" ? "_blank" : undefined} rel="noreferrer">
+                    <a href={p.href === "resume" ? resume : p.href} target={p.href === "resume" ? "_blank" : undefined} rel="noreferrer">
                       <span className="pf-ev" data-kind={p.evidence}>{tr(EVIDENCE_LABEL[p.evidence])}</span>
                       <span className="pf-req-text">{tr(p.text)}</span>
                       <i aria-hidden="true">↗</i>
