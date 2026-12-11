@@ -2443,7 +2443,7 @@ export function ProjectDepthPage({ domain }: { domain: "inference" | "training" 
       <header className="vx-header">
         <Link href="/" className="vx-brand" aria-label="Yashwant Bhyri, portfolio home"><span>YB</span><div><strong>Yashwant Bhyri</strong><small>{t.brand.subtitle}</small></div></Link>
         <nav aria-label="Project navigation">
-          <Link href="/#projects">All projects</Link>
+          <Link href="/#work">All projects</Link>
           <a href={`#${id}`}>Architecture</a>
           <a href={`#${id}-study`}>Results laboratory</a>
           <a href={`#${id}-microscope`}>Component microscope</a>
@@ -2457,3 +2457,28 @@ export function ProjectDepthPage({ domain }: { domain: "inference" | "training" 
   );
 }
 
+
+/** The interview platform and the medical assistant, each on its own page: architecture, then the microscope. */
+export function FlagshipDepthPage({ project }: { project: "antigravity" | "mindscape" }) {
+  const reducedMotion = useReducedMotion();
+  const shellRef = useRef<HTMLElement>(null);
+  const t = useT();
+  useExperienceMotion(shellRef, reducedMotion);
+  return (
+    <main ref={shellRef} className="vx-shell vx-depth">
+      <div className="vx-progress" aria-hidden="true"><i /></div>
+      <header className="vx-header">
+        <Link href="/" className="vx-brand" aria-label="Yashwant Bhyri, portfolio home"><span>YB</span><div><strong>Yashwant Bhyri</strong><small>{t.brand.subtitle}</small></div></Link>
+        <nav aria-label="Project navigation">
+          <Link href="/#work">All projects</Link>
+          <a href={`#${project}`}>Architecture</a>
+          <a href={`#${project}-microscope`}>Component microscope</a>
+        </nav>
+        <a className="vx-header-resume" href={assetPath("/yashwant-bhyri-resume.pdf")} target="_blank" rel="noreferrer">{t.resume}</a>
+        <LangSwitch />
+      </header>
+      {project === "antigravity" ? <AntigravityChapter /> : <MindScapeChapter />}
+      <ContactDock />
+    </main>
+  );
+}

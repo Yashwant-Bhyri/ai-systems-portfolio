@@ -1,19 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { LanguageProvider } from "./i18n";
-import { Localizer } from "./i18n/localizer";
-import "./globals.css";
-import "./portfolio-v2.css";
 
-const title = "Yashwant Bhyri — AI Systems & Application Engineer";
+const title = "Yashwant Bhyri — AI Engineer · Agents, Post-training & LLM Serving";
 const description =
-  "Interactive portfolio of Yashwant Bhyri, a CUHK-Shenzhen Computer Science and AI student building production-grade agent runtimes, multimodal AI applications, retrieval systems, and full-stack AI products.";
+  "Yashwant Bhyri, Year 4 Computer Science at CUHK-Shenzhen and AI Agent Development intern at Wondershare Filmora, builds AI systems end to end: multi-agent products, evaluation, post-training and LLM serving.";
 
 export const viewport: Viewport = {
-  themeColor: "#050608",
+  themeColor: "#07080a",
 };
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ai-systems-portfolio-ecru.vercel.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://yashwant-bhyri.github.io/ai-systems-portfolio";
 const metadataBase = new URL(siteUrl);
 const socialImage = new URL(`${basePath}/og.png`, metadataBase).toString();
 
@@ -39,12 +35,16 @@ export const metadata: Metadata = {
   },
 };
 
+/** Applies the saved language before first paint, so Chinese readers never see an English flash. */
+const LANG_BOOT = `try{var l=localStorage.getItem("portfolio-lang");if(l==="zh"||l==="en")document.documentElement.lang=l;}catch(e){}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body>
-        <LanguageProvider><Localizer />{children}</LanguageProvider>
-      </body>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

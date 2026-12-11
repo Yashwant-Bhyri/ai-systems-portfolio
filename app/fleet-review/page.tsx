@@ -1,5 +1,6 @@
+import { LegacyShell } from "../legacy-shell";
 import { FleetReview } from "./fleet-review";
 
 export default function Page() {
-  return <FleetReview />;
+  return <LegacyShell><FleetReview /></LegacyShell>;
 }

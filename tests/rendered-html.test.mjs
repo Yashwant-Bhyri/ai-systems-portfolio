@@ -48,14 +48,35 @@ function storyAnnotations(source) {
   return [...source.matchAll(/^\s{4}annotation: "([^"]+)"/gm)].map((match) => match[1]);
 }
 
-test("server-renders the recruiter-first portfolio", async () => {
+test("home page reads first: identity, four case studies, experience, roles, contact", async () => {
   const response = await render();
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<title>Yashwant Bhyri — AI Engineer/);
+  assert.match(html, /I build AI systems end to end\./);
+  assert.match(html, /我做端到端的 AI 系统。/);
+  for (const id of ["work", "interview-ai", "post-training", "inference", "medical-ai", "experience", "fit", "contact"]) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+  // The current internship from the résumé is on the page, and simulated figures say so.
+  assert.match(html, /Wondershare Filmora/);
+  assert.match(html, /Simulated study/);
+  // Deep dives and the original guided tour stay one click away.
+  for (const href of ["/tour/", "/interview-ai/", "/medical-ai/", "/inference/", "/post-training/"]) {
+    assert.match(html, new RegExp(`href="${href}"`), href);
+  }
+  // No self-driving machinery on the home page.
+  assert.doesNotMatch(html, /vx-hero-script|vx-signal-ticker|scroll-snap/);
+  assert.match(html, /<svg[^>]*viewBox="0 0 \d+ \d+"/); // the QR code
+});
+
+test("server-renders the original guided tour", async () => {
+  const response = await render("/tour/");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /Yashwant Bhyri — AI Systems &amp; Application Engineer/);
-  assert.match(html, /name="theme-color" content="#050608"/);
+  assert.match(html, /The guided tour · Yashwant Bhyri/);
   assert.match(html, /Skip to portfolio content/);
   assert.match(html, /Hi, welcome to my portfolio/);
   assert.match(html, /vx-hero-highlight/);
@@ -90,9 +111,10 @@ test("removes the rejected imitation Antigravity walkthrough route", async () =>
 });
 
 test("renders both compute projects as complete, navigable flagship chapters", async () => {
+  for (const path of ["/interview-ai/", "/medical-ai/"]) assert.equal((await render(path)).status, 200, path);
   // Two levels: the main page holds each project's architecture; its own route holds
   // architecture → component microscope → results laboratory.
-  const main = await (await render()).text();
+  const main = await (await render("/tour/")).text();
   const deep = await Promise.all(["/inference/", "/post-training/"].map(async (path) => {
     const response = await render(path);
     assert.equal(response.status, 200, path);
