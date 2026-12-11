@@ -72,14 +72,16 @@ test("server-renders the recruiter-first portfolio", async () => {
   assert.match(html, /id="post-training-second"/);
   assert.match(html, /96 reasoning tasks/);
   assert.match(html, /GSM8K \/ MATH style/);
-  assert.match(html, /NVIDIA H100 80 GB/);
+  assert.match(html, /NVIDIA RTX A6000 48 GB/);
+  assert.doesNotMatch(html, /H100/);
+  assert.match(html, /Inference optimization is/);
   assert.match(html, />Research projects</);
   assert.match(html, />Personal projects</);
-  assert.doesNotMatch(html, /id="(antigravity|mindscape)-microscope"/);
+  // Personal projects keep their component microscope attached on the home page.
+  assert.match(html, /id="mindscape-microscope"/);
+  assert.match(html, /id="antigravity-microscope"/);
   assert.match(html, /href="\/inference[?#]/);
   assert.doesNotMatch(html, /TEST-TIME SCALING · 2026/);
-  assert.match(html, /href="\/mindscape#mindscape-microscope"/);
-  assert.match(html, /href="\/antigravity#antigravity-microscope"/);
   // Roles are read as job descriptions: requirement on one side, typed evidence on the other.
   assert.match(html, /What each role asks for, and where I&#x27;ve already done it\./);
   assert.match(html, /class="pf-ev" data-kind="shipped"/);

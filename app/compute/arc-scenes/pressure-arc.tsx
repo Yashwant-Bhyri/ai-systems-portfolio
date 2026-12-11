@@ -232,7 +232,7 @@ export const PRESSURE_ARC: { problem: ArcBeat; mechanism: ArcBeat; impact: ArcBe
     Scene: makeImpact({
       lesson: `Live answers stop freezing: the worst pause is about ${Math.round((gapW.b - gapW.a) / (gapC.b - gapC.a))}× shorter. The user who sent the long document pays ${((CHUNKED.requests[2].ttftMs ?? 0) - (WHOLE.requests[2].ttftMs ?? 0)).toFixed(0)} ms for it.`,
       from: gapW.b - gapW.a, to: gapC.b - gapC.a, unit: "ms", digits: 1, what: "Worst pause in request 1's answer",
-      cause: `Request 3's 8,192-token document is read about 1,000 tokens at a time beside request 1's decoding, instead of in one ${(WHOLE.steps.find((st) => st.prefill.some((p) => p.id === 3))!.durationMs).toFixed(0)} ms step. Costs: Qwen3-4B on one H100, calibrated roofline.`,
+      cause: `Request 3's 8,192-token document is read about 1,000 tokens at a time beside request 1's decoding, instead of in one ${(WHOLE.steps.find((st) => st.prefill.some((p) => p.id === 3))!.durationMs).toFixed(0)} ms step. Costs: Qwen3-4B on one RTX A6000, calibrated roofline.`,
       base: "Whole prefill", optimized: "Chunked prefill",
       cost: { what: "Cost: request 3's first token arrives later", from: WHOLE.requests[2].ttftMs ?? 0, to: CHUNKED.requests[2].ttftMs ?? 0, unit: "ms", digits: 0 },
       Figure: Streams,

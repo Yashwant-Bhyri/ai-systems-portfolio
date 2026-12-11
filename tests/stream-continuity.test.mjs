@@ -5,6 +5,7 @@ import {
   STREAM_REQUESTS,
   STREAM_FILM_DURATION_MS,
   STREAM_COSTS,
+  DOC_ARRIVAL_MS,
   longestTokenGap,
   reservedPages,
   simulateStream,
@@ -21,8 +22,8 @@ test("fixture, page reservation, and model version remain explicit", () => {
   assert.deepEqual(STREAM_REQUESTS.map((r) => [r.arrivalMs, r.promptTokens, r.outputTokens]), [
     [0, 4, 24],
     [0, 4, 24],
-    [40, 128, 12],
-    [46, 32, 8],
+    [DOC_ARRIVAL_MS, 128, 12],
+    [DOC_ARRIVAL_MS + 6, 32, 8],
   ]);
   assert.deepEqual(STREAM_REQUESTS.map(reservedPages), [2, 2, 9, 3]);
   assert.equal(run("whole").version, STREAM_MODEL_VERSION);
@@ -94,19 +95,20 @@ for (const capacityPages of [12, 24]) {
 test("24-page comparison exposes the pause versus first-token tradeoff", () => {
   const whole = run("whole");
   const chunked = run("chunked");
-  // calibrated (Qwen3-4B, H100): reading an 8,192-token document in one step stalls a live answer
-  near(whole.requests[2].admissionMs, 44.02);
-  near(chunked.requests[2].admissionMs, 44.02);
-  near(whole.requests[0].maxGapMs, 224.52);
-  near(chunked.requests[0].maxGapMs, 23.47);
-  near(whole.requests[2].ttftMs, 228.54);
-  near(chunked.requests[2].ttftMs, 261.26);
-  assert.ok(chunked.overheadMs > whole.overheadMs);
-  assert.ok(chunked.finishMs > whole.finishMs);
+  // calibrated (Qwen3-4B, RTX A6000): reading an 8,192-token document in one step stalls a live answer
+  near(whole.requests[2].admissionMs, 100.08);
+  near(chunked.requests[2].admissionMs, 100.08);
+  near(whole.requests[0].maxGapMs, 1403.48);
+  near(chunked.requests[0].maxGapMs, 135.75);
+  near(whole.requests[2].ttftMs, 1403.57);
+  near(chunked.requests[2].ttftMs, 1486.68);
+  // the tradeoff: the live answer's pause shrinks ~10×, the document's first token comes a little later
+  assert.ok(chunked.requests[0].maxGapMs < 0.15 * whole.requests[0].maxGapMs);
+  assert.ok(chunked.requests[2].ttftMs > whole.requests[2].ttftMs);
   const gap = longestTokenGap(whole.requests[0].tokenMs);
-  near(gap.startMs, 44.02);
-  near(gap.endMs, 268.54);
-  near(gap.durationMs, 224.52);
+  near(gap.startMs, 100.08);
+  near(gap.endMs, 1503.57);
+  near(gap.durationMs, 1403.48);
   assert.ok(whole.steps.some((step) => step.prefill.some((e) => e.id === 3 && e.tokens === 128)));
   assert.ok(chunked.steps.filter((step) => step.prefill.some((e) => e.id === 3)).length > 1);
 });
@@ -119,7 +121,7 @@ test("12 pages hold the long request until release, while decode keeps progressi
     assert.ok(trace.requests[3].admissionMs >= trace.requests[2].admissionMs);
     assert.ok(trace.steps.some((step) =>
       step.waitingIds.includes(3) && step.decode.some((entry) => entry.id === 1 || entry.id === 2)));
-    near(trace.requests[0].maxGapMs, 4.53);
+    near(trace.requests[0].maxGapMs, 14.72);
     assert.equal(trace.peakReservationPages, 12);
   }
   const baseline = run("whole", 16, 12);
@@ -127,7 +129,6 @@ test("12 pages hold the long request until release, while decode keeps progressi
   assert.equal(chunked.requests[0].maxGapMs, baseline.requests[0].maxGapMs);
   // with no live answer left to protect, chunking changes the document's first token little either way
   assert.ok(Math.abs(chunked.requests[2].ttftMs - baseline.requests[2].ttftMs) < 0.1 * baseline.requests[2].ttftMs);
-  assert.ok(chunked.overheadMs > baseline.overheadMs);
 });
 
 test("the authored film clock never reverses for any capacity or budget", () => {

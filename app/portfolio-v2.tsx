@@ -2376,7 +2376,7 @@ function ComputeSecondPage({ domain, next }: { domain: "inference" | "training";
       id={id}
       accent={training ? "rose" : "amber"}
       name={training ? "Advanced post-training" : "Inference optimization"}
-      title={training ? `Post-training Qwen3-4B: accuracy ${Math.round((100 * TRAINING_RESULT.from) / 96)}% → ${Math.round((100 * TRAINING_RESULT.to) / 96)}% on a 96-task reasoning eval, then ${TRAINING_RESULT.fewer}% fewer tokens` : `Serving Qwen3-4B on H100s: ${INFERENCE_SAVING}% less GPU time per correct answer, and faster under load`}
+      title={training ? `Post-training Qwen3-4B: accuracy ${Math.round((100 * TRAINING_RESULT.from) / 96)}% → ${Math.round((100 * TRAINING_RESULT.to) / 96)}% on a 96-task reasoning eval, then ${TRAINING_RESULT.fewer}% fewer tokens` : `Serving Qwen3-4B on an RTX A6000: ${INFERENCE_SAVING}% less GPU time per correct answer, and faster under load`}
       brief={training ? TRAINING_BRIEF : INFERENCE_BRIEF}
       stages={training ? ["How each training step works", "What each step gave", "Results laboratory"] : ["How a request is served", "What each lever saved", "Results laboratory"]}
       enter={`${href}?labnav=show#${id}-study`}
@@ -2416,8 +2416,9 @@ export function PortfolioV2({ qr, siteUrl }: { qr?: string; siteUrl?: string } =
         <TrainingChapter part="overview" results={<ComputeSecondPage domain="training" next="inference" />} />
         <InferenceChapter part="overview" results={<ComputeSecondPage domain="inference" next="mindscape" />} />
         {/* Personal projects. */}
-        <MindScapeChapter part="overview" />
-        <AntigravityChapter part="overview" />
+        {/* Each personal project keeps its component microscope attached, straight after its architecture. */}
+        <MindScapeChapter />
+        <AntigravityChapter />
         <ResearchSection />
         <ContactSection qr={qr} siteUrl={siteUrl} />
         <ContactDock />

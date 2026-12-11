@@ -14,6 +14,9 @@ import {
   type CacheRoutingConfig,
   type CacheRoutingStudy,
   type CacheRoute,
+  RELEASE_MAX_MS,
+  RELEASE_STEP_MS,
+  TIME_SCALE,
 } from "./cache-routing-model";
 import "./cache-routing.css";
 
@@ -50,8 +53,8 @@ function RoutingDiagram({
   const id = useId();
   const tx = (t: number) => 113 + (t / study.horizon) * 603;
   const sweep = useMemo(() => cacheRoutingSweep(study.config), [study]);
-  const sx = (t: number) => 88 + (t / 100) * 630;
-  const sy = (t: number) => 440 - (t / 180) * 316;
+  const sx = (t: number) => 88 + (t / RELEASE_MAX_MS) * 630;
+  const sy = (t: number) => 440 - (t / (180 * TIME_SCALE)) * 316;
   const pickRelease = (event: React.PointerEvent<SVGGElement>) => {
     const svg = event.currentTarget.ownerSVGElement;
     const matrix = svg?.getScreenCTM();
@@ -61,7 +64,7 @@ function RoutingDiagram({
     point.y = event.clientY;
     const x = point.matrixTransform(matrix.inverse()).x;
     onRelease(
-      Math.round(Math.max(0, Math.min(100, ((x - 88) / 630) * 100)) / 10) * 10,
+      Math.round(Math.max(0, Math.min(RELEASE_MAX_MS, ((x - 88) / 630) * RELEASE_MAX_MS)) / RELEASE_STEP_MS) * RELEASE_STEP_MS,
     );
   };
   return (
@@ -474,7 +477,7 @@ function RoutingDiagram({
           <text x="28" y="117" className="cr-section">
             Routing sensitivity · change R&apos;s release delay
           </text>
-          {[0, 40, 80, 120, 160].map((v) => (
+          {[0, 40, 80, 120, 160].map((u) => Math.round(u * TIME_SCALE)).map((v) => (
             <g key={v}>
               <path d={`M88 ${sy(v)}H718`} stroke="#304957" />
               <text x="76" y={sy(v) + 4} textAnchor="end" className="cr-small">
@@ -482,7 +485,7 @@ function RoutingDiagram({
               </text>
             </g>
           ))}
-          {[0, 20, 40, 60, 80, 100].map((v) => (
+          {[0, 2, 4, 6, 8, 10].map((u) => u * RELEASE_STEP_MS).map((v) => (
             <g key={v}>
               <path d={`M${sx(v)} 440v5`} stroke="#8099aa" />
               <text x={sx(v)} y="464" textAnchor="middle" className="cr-small">
@@ -570,7 +573,7 @@ function RoutingDiagram({
             aria-orientation="horizontal"
             aria-label="Inspect routing by memory-release delay"
             aria-valuemin={0}
-            aria-valuemax={100}
+            aria-valuemax={RELEASE_MAX_MS}
             aria-valuenow={study.config.releaseMs}
             aria-valuetext={`${fmt(study.config.releaseMs)} milliseconds release delay; A first token ${fmt(study.warm.firstToken)} milliseconds, B ${fmt(study.cold.firstToken)} milliseconds`}
             onPointerDown={(event) => {
@@ -594,11 +597,11 @@ function RoutingDiagram({
                 event.key === "Home"
                   ? 0
                   : event.key === "End"
-                    ? 100
+                    ? RELEASE_MAX_MS
                     : event.key === "ArrowLeft" || event.key === "ArrowDown"
-                      ? Math.max(0, study.config.releaseMs - 10)
+                      ? Math.max(0, study.config.releaseMs - RELEASE_STEP_MS)
                       : event.key === "ArrowRight" || event.key === "ArrowUp"
-                        ? Math.min(100, study.config.releaseMs + 10)
+                        ? Math.min(RELEASE_MAX_MS, study.config.releaseMs + RELEASE_STEP_MS)
                         : null;
               if (next !== null) {
                 event.preventDefault();
@@ -786,8 +789,8 @@ export function CacheRouting({ active = true }: { active?: boolean }) {
           <input
             type="range"
             min="0"
-            max="100"
-            step="10"
+            max={RELEASE_MAX_MS}
+            step={RELEASE_STEP_MS}
             value={frame.chart ? probeReleaseMs : config.releaseMs}
             onChange={(e) => change({ releaseMs: Number(e.target.value) })}
           />
@@ -1083,7 +1086,7 @@ export function CacheRouting({ active = true }: { active?: boolean }) {
           tokens. The input has four prefix pages and two suffix pages; two further
           pages reserve the 32-token answer up front. Prefill costs{" "}
           {study.prefillMsPerBlock} ms per uncached page and decode{" "}
-          {study.decodeMsPerToken} ms per output token: Qwen3-4B on one H100,
+          {study.decodeMsPerToken} ms per output token: Qwen3-4B on one RTX A6000,
           from the calibrated roofline (published specs, not GPU measurements),
           rounded to whole milliseconds. The first output token follows prefill
           by {study.decodeMsPerToken} ms.

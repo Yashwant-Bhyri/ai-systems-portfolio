@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { simulateStream, streamFilmFrame } from "../app/compute/stream-continuity-model.ts";
+import { DOC_ARRIVAL_MS, STREAM_HORIZON_MS, simulateStream, streamFilmFrame } from "../app/compute/stream-continuity-model.ts";
 import { servingPressureState } from "../app/compute/serving-pressure-state.ts";
 
 for (const capacityPages of [12, 24]) for (const tokenBudget of [16, 32, 64]) {
@@ -31,7 +31,7 @@ for (const capacityPages of [12, 24]) for (const tokenBudget of [16, 32, 64]) {
     for (const ms of [36000, 31000, 26000, 22500, 18500, 10000, 8000, 5000, 0]) {
       const frame = streamFilmFrame(ms, pair);
       for (const trace of Object.values(pair)) assert.deepEqual(servingPressureState(trace, frame.serviceMs), servingPressureState(trace, streamFilmFrame(ms, pair).serviceMs));
-      assert.ok(frame.serviceMs <= 500, "shared visual axis contains every supported configuration");
+      assert.ok(frame.serviceMs <= STREAM_HORIZON_MS, "shared visual axis contains every supported configuration");
     }
   });
 }
@@ -39,7 +39,8 @@ for (const capacityPages of [12, 24]) for (const tokenBudget of [16, 32, 64]) {
 test("the practical scene exposes the interruption rather than manufacturing faster hardware", () => {
   const whole = simulateStream({ policy: "whole", tokenBudget: 16, capacityPages: 24 });
   const chunked = simulateStream({ policy: "chunked", tokenBudget: 16, capacityPages: 24 });
-  const a = servingPressureState(whole, 70), b = servingPressureState(chunked, 70);
+  const at = DOC_ARRIVAL_MS + 300; // a few chunked iterations after the document arrives
+  const a = servingPressureState(whole, at), b = servingPressureState(chunked, at);
   assert.equal(a.decode, 0);
   assert.equal(a.prefill, 128);
   assert.ok(b.decode > 0);

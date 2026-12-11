@@ -59,7 +59,7 @@ const SCHEDULING = (() => { const runs = inferenceStoryRuns("shared-prefix"); re
 const IDLE_WAITING = idleAt(SCHEDULING.gaps, SCHEDULING.horizon);
 const GLOSSARY: ReelItem[] = [
   { key: "sse", title: "Streaming over SSE", term: "one event per token", value: "0", unit: "pages held after a disconnect", Glyph: FigSSE, onOpen: microscope(7), openLabel: IN_MICROSCOPE },
-  { key: "kv", title: "KV cache sizing", term: "2 × 36 layers × 8 KV heads × 128 × 2 B", value: "144 KiB", unit: "per token · 12 users at 32k on 80 GB", Glyph: FigKVSizing },
+  { key: "kv", title: "KV cache sizing", term: "2 × 36 layers × 8 KV heads × 128 × 2 B", value: "144 KiB", unit: "per token · 7 users at 32k on 48 GB", Glyph: FigKVSizing },
   { key: "paged", title: "PagedAttention", term: "16-token pages · block table", value: "≤ 15", unit: "tokens wasted per sequence", Glyph: FigPaged, onOpen: microscope(1), openLabel: IN_MICROSCOPE },
   { key: "flash", title: "FlashAttention", term: "tiled · online softmax", value: "0", unit: "N × N score writes to HBM", Glyph: FigFlash, onOpen: microscope(2), openLabel: IN_MICROSCOPE },
   { key: "batch", title: "Continuous batching", term: "admit at every iteration", value: `${IDLE_WAITING.toFixed(2)} → 0`, unit: "worker-s idle with work waiting", Glyph: FigBatching, onOpen: microscope(0), openLabel: IN_MICROSCOPE },

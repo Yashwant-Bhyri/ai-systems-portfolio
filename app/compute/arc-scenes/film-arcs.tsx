@@ -123,7 +123,7 @@ function RateRow({ y, now, r, title }: { y: number; now: number; r: (typeof RATE
 }
 function Rates({ t }: SceneProps) {
   const now = sweep(t, RATES_MS, RATE_ROWS[0].end);
-  return <svg viewBox="0 0 1100 400" role="img" aria-label="The same 8,192-token prompt and 32 output tokens with BF16 and with FP8 weights and KV on one H100">
+  return <svg viewBox="0 0 1100 400" role="img" aria-label="The same 8,192-token prompt and 32 output tokens with BF16 and with FP8 weights and KV on one RTX A6000">
     <RateRow y={50} now={now} r={RATE_ROWS[0]} title="BF16 weights and KV" />
     <RateRow y={200} now={now} r={RATE_ROWS[1]} title="FP8 weights and KV" />
     <g transform={`translate(${FX} 352)`}>
@@ -258,7 +258,7 @@ export const FILM_ARCS: Record<number, FilmArc> = {
       return { label: "Impact", title: "Less waiting, the same GPU work", ms: 8500, Scene: makeImpact({
         lesson: `No GPU work is saved, but the slowest 5% of requests finish ${fmt(a.p95 - b.p95)} s sooner: the same hardware, used without gaps.`,
         from: a.p95, to: b.p95, unit: "s", digits: w === "interactive" ? 1 : 0, what: "p95 response time across the 96 requests",
-        cause: `Requests no longer wait for a partner to finish; each still runs alone on its H100, so the GPU work is unchanged at ${fmt(b.gpuSeconds)} GPU-s. Sharing each step across requests is what cuts the work (below).`,
+        cause: `Requests no longer wait for a partner to finish; each still runs alone on its RTX A6000, so the GPU work is unchanged at ${fmt(b.gpuSeconds)} GPU-s. Sharing each step across requests is what cuts the work (below).`,
         base: "Fixed pairs", optimized: "First free worker",
         Figure: batchingFigure(w),
       }) };
@@ -297,7 +297,7 @@ export const FILM_ARCS: Record<number, FilmArc> = {
       return { label: "Impact", title: "All three levers: the same answers, cheaper per answer", ms: 8500, Scene: makeImpact({
         lesson: `With all three levers, each correct answer costs ${Math.round((100 * (s.correctCost! - b.correctCost!)) / s.correctCost!)}% less, and the slowest requests are answered sooner (p95 ${fmt(s.p95)} → ${fmt(b.p95)} s). This last lever did most of it: ${a.correctCost!.toFixed(2)} → ${b.correctCost!.toFixed(2)}.`,
         from: s.correctCost!, to: b.correctCost!, unit: "GPU-s per correct answer", digits: 2, what: "Cost of each correct answer, all three levers",
-        cause: `Decode reads the weights every step: 8.04 GB in BF16, 4.02 GB in FP8, so an output token falls from ${fmtMs(rateCard(false).outputMs)} to ${fmtMs(rateCard(true).outputMs)} ms on one H100. Same tokens, same answers.`,
+        cause: `Decode reads the weights every step: 8.04 GB in BF16, 4.02 GB in FP8, so an output token falls from ${fmtMs(rateCard(false).outputMs)} to ${fmtMs(rateCard(true).outputMs)} ms on one RTX A6000. Same tokens, same answers.`,
         base: "BF16", optimized: "FP8 weights and KV",
         Figure: Bytes,
       }) };

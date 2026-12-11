@@ -55,7 +55,7 @@ const Rel = (v: number) => (100 * v) / COST.base;
 export const INFERENCE_LEDGER: LedgerSpec = {
   domain: "inference", mode: "shrink",
   title: "Inference optimization engine",
-  claim: `Qwen3-4B on H100s, same answers, ${PCT}% less GPU work per correct answer. Costs come from a roofline calibrated on published specs.`,
+  claim: `Qwen3-4B on RTX A6000s, same answers, ${PCT}% less GPU work per correct answer. Costs come from a roofline calibrated on published specs.`,
   cta: "Explore the engine in depth",
   scale: 100, start: 100, end: Math.round(Rel(COST.kernels)), digits: 0, suffix: "%",
   unit: "GPU time per correct answer, as a share of the starting setup: the same model and the same answers",

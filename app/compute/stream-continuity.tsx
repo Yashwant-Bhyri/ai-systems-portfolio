@@ -11,6 +11,7 @@ import {
   type StreamFilmFocus,
   type StreamPair,
   type StreamTrace,
+  DOC_ARRIVAL_MS,
 } from "./stream-continuity-model";
 import "./stream-continuity.css";
 
@@ -381,7 +382,7 @@ function ContinuityPlot({
       <path d={`M${arrivalX} 78V475`} stroke={AMBER} strokeWidth="1.2" strokeDasharray="3 6" opacity=".65" />
       <path d={`M${arrivalX - 5} 88l5 7 5-7`} stroke={AMBER} strokeWidth="1.5" fill="none" />
       <text x={arrivalX + 7} y="85" className="sc-arrival-label">
-        arrives 40 ms
+        arrives {DOC_ARRIVAL_MS} ms
       </text>
       <g className="sc-legend" aria-label="Amber: read prompt. Blue or green: generate answer. Gray: iteration overhead.">
         <rect x="480" y="77" width="10" height="10" fill={AMBER} />

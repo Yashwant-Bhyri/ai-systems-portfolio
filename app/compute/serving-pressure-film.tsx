@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStudyPlayback } from "./use-study-playback";
 import { useFilmTime } from "./use-film-time";
-import { longestTokenGap, simulateStream, streamFilmFrame, STREAM_COSTS, STREAM_FILM_DURATION_MS, type StreamTrace } from "./stream-continuity-model";
+import { DOC_ARRIVAL_MS, SECOND_ARRIVAL_MS, STREAM_HORIZON_MS, longestTokenGap, simulateStream, streamFilmFrame, STREAM_COSTS, STREAM_FILM_DURATION_MS, type StreamTrace } from "./stream-continuity-model";
 import { fmtMs } from "./calibration";
 import { servingPressureState } from "./serving-pressure-state";
 import "./serving-pressure-film.css";
@@ -13,9 +13,9 @@ const COLORS = [BLUE, "#95b6ff", AMBER, "#f3a0bc"];
 const number = (value: number, digits = 1) => value.toLocaleString("en-US", { maximumFractionDigits: digits });
 type Detail = "input" | "memory" | "execute" | "stream" | null;
 const DETAILS = {
-  input: ["New input competes with an existing answer", "Request 3 brings an 8,192-token document at 40 ms; request 4 brings 2,048 tokens at 46 ms. The baseline gives pending input priority. Chunked prefill limits new input per iteration after reserving decode work."],
+  input: ["New input competes with an existing answer", `Request 3 brings an 8,192-token document at ${DOC_ARRIVAL_MS} ms; request 4 brings 2,048 tokens at ${SECOND_ARRIVAL_MS} ms. The baseline gives pending input priority. Chunked prefill limits new input per iteration after reserving decode work.`],
   memory: ["Admission needs room for the whole request", "Each request reserves its prompt and answer in KV pages (about 1,024 prompt tokens per page) until completion. Reducing the pool to 12 pages holds the long document outside the device. These are reservation slots, not a physical KV allocator or a cache-reuse experiment."],
-  execute: ["One iteration, two kinds of work", `The schematic follows the current iteration's input and output allocations. Duration = ${fmtMs(STREAM_COSTS.overheadMs)} ms overhead + ${fmtMs(STREAM_COSTS.prefillMsPerBlock)} ms per 64 input tokens (compute-bound) + one decode step that reads the 8 GB of weights and every live answer\'s KV cache (memory-bound), all calibrated for Qwen3-4B on one H100. Token emissions occur at iteration completion. Tile geometry is not a kernel profile.`],
+  execute: ["One iteration, two kinds of work", `The schematic follows the current iteration's input and output allocations. Duration = ${fmtMs(STREAM_COSTS.overheadMs)} ms overhead + ${fmtMs(STREAM_COSTS.prefillMsPerBlock)} ms per 64 input tokens (compute-bound) + one decode step that reads the 8 GB of weights and every live answer\'s KV cache (memory-bound), all calibrated for Qwen3-4B on one RTX A6000. Token emissions occur at iteration completion. Tile geometry is not a kernel profile.`],
   stream: ["The gap is the user's interruption", "Every mark is one emitted token of request 1. The highlighted gap is the longest interval between two emissions. It is not time to first token, overall latency, or a measured production SLO."],
 } as const;
 
@@ -28,8 +28,8 @@ function MachineLane({ trace, time, top, focus, narrate, onInspect }: {
   const answer = state.requests[0];
   const document = state.requests[2];
   const gap = longestTokenGap(answer.tokenMs)!;
-  // calibrated runs finish by ~450 ms (an 8,192-token document on one H100)
-  const horizon = 500;
+  // every calibrated run finishes inside the shared axis (an 8,192-token document on one RTX A6000)
+  const horizon = STREAM_HORIZON_MS;
   const tx = (value: number) => 208 + Math.min(1, value / horizon) * 590;
   const stalled = !answer.done && answer.count > 0 && state.decode === 0 && state.prefill > 0;
   const atCompare = ["whole", "chunked", "gap", "first-token"].includes(focus);
@@ -56,7 +56,7 @@ function MachineLane({ trace, time, top, focus, narrate, onInspect }: {
           <path d={read ? "M8 8l4 3 7-7" : "M6 5h16M6 10h12"} fill="none" stroke={AMBER} opacity={document.arrived ? active || read ? 1 : .5 : .2} />
         </g>;
       })}
-      <text x="28" y="154" className="sp-small" fill={document.waiting ? RED : undefined}>{!document.arrived ? "Arrives at 40 ms" : document.waiting ? "Waiting for memory" : `${(document.inputDone * 64).toLocaleString("en-US")} / 8,192 input tokens read`}</text>
+      <text x="28" y="154" className="sp-small" fill={document.waiting ? RED : undefined}>{!document.arrived ? `Arrives at ${DOC_ARRIVAL_MS} ms` : document.waiting ? "Waiting for memory" : `${(document.inputDone * 64).toLocaleString("en-US")} / 8,192 input tokens read`}</text>
       {state.requests[3].arrived && <text x="28" y="178" className="sp-small" fill="#f3a0bc">+ request 4 · 32 input tokens</text>}
     </g>
     <path d="M180 106H211m-5-4 5 4-5 4M291 106H329m-5-4 5 4-5 4" fill="none" stroke={AMBER} strokeOpacity={state.prefill ? .8 : .22} />

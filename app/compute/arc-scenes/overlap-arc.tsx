@@ -1,6 +1,6 @@
 "use client";
 
-import { ANSWER_STREAMS, overlapStudy, type OverlapLane } from "../scheduling-overlap-model";
+import { ANSWER_STREAMS, HOST_PROFILES, overlapStudy, type OverlapLane } from "../scheduling-overlap-model";
 import { ease, prog } from "../../exhibit/engine";
 import { makeImpact, type ArcBeat, type ArcLedger, type SceneProps } from "../stagecraft/module-arc";
 
@@ -97,7 +97,7 @@ function Hosts({ t }: SceneProps) {
       {now >= lane.finish && <text x={sx(lane.finish) + 8} y={y + 15} className="ma-l" style={{ fill: C.ink }}>{lane.finish} ms</text>}
     </g>;
   };
-  const hosts: [string, string, typeof S][] = [["Balanced host", "modern engine: 1.5 ms prepare, 1 ms deliver", S], ["Slower CPU", "Python scheduler: 4 ms prepare, 2 ms deliver", SLOW], ["No CPU overhead", "nothing to hide", NONE]];
+  const hosts: [string, string, typeof S][] = [["Balanced host", "modern engine: 1.5 ms prepare, 1 ms deliver", S], ["Slower CPU", `Python scheduler: ${HOST_PROFILES["host-bound"].prepare} ms prepare, ${HOST_PROFILES["host-bound"].deliver} ms deliver`, SLOW], ["No CPU overhead", "nothing to hide", NONE]];
   return <svg viewBox="0 0 1200 380" role="img" aria-label="The GPU lane for four decode steps, in series and overlapped, on three hosts">
     <text x={0} y={22} className="ma-l">the GPU&rsquo;s lane for the same four decode steps · green busy, red waiting on the CPU</text>
     {hosts.map(([name, note, st], i) => <g key={name} transform={`translate(0 ${48 + i * 108})`}>

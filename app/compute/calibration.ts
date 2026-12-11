@@ -24,19 +24,19 @@ export const MODEL = {
   headDim: { value: 128, unit: "", kind: "published", source: "config.json head_dim" },
 } as const satisfies Record<string, Constant | string>;
 
-/** NVIDIA H100 SXM5 80 GB, dense (no sparsity) figures from the datasheet. */
+/** NVIDIA RTX A6000 48 GB (Ampere), dense (no sparsity) figures from the datasheet. */
 export const GPU = {
-  name: "NVIDIA H100 SXM5 80 GB",
-  bf16: { value: 989.4e12, unit: "FLOP/s", kind: "published", source: "H100 datasheet: BF16 Tensor Core, dense" },
-  fp8: { value: 1978.9e12, unit: "FLOP/s", kind: "published", source: "H100 datasheet: FP8 Tensor Core, dense" },
-  hbm: { value: 3.35e12, unit: "B/s", kind: "published", source: "H100 datasheet: HBM3 bandwidth" },
-  memory: { value: 80e9, unit: "B", kind: "published", source: "H100 datasheet: 80 GB HBM3" },
+  name: "NVIDIA RTX A6000 48 GB",
+  bf16: { value: 154.8e12, unit: "FLOP/s", kind: "published", source: "RTX A6000 datasheet: 309.7 TFLOPS Tensor with sparsity, 154.8 dense (BF16 / FP16)" },
+  fp8: { value: 154.8e12, unit: "FLOP/s", kind: "derived", source: "Ampere has no FP8 Tensor Cores: FP8 weights and KV are stored in 8 bits and dequantised to BF16 for the math, so compute peaks at the BF16 rate" },
+  hbm: { value: 768e9, unit: "B/s", kind: "published", source: "RTX A6000 datasheet: 768 GB/s GDDR6 bandwidth" },
+  memory: { value: 48e9, unit: "B", kind: "published", source: "RTX A6000 datasheet: 48 GB GDDR6 with ECC" },
 } as const satisfies Record<string, Constant | string>;
 
 /** How much of the peak a well-tuned engine achieves; stated, not measured. */
 export const EFFICIENCY = {
   prefillMfu: { value: 0.5, unit: "of peak FLOP/s", kind: "assumed", source: "typical model-FLOPs utilisation for long-prompt prefill in vLLM / SGLang" },
-  prefillMfuFast: { value: 0.55, unit: "of peak FLOP/s", kind: "assumed", source: "FP8 GEMMs and FlashAttention-3 kernels" },
+  prefillMfuFast: { value: 0.5, unit: "of peak FLOP/s", kind: "assumed", source: "no FP8 Tensor Cores on Ampere: FP8 halves the bytes moved, not the FLOPs (FlashAttention-2 kernels)" },
   bandwidth: { value: 0.8, unit: "of peak HBM bandwidth", kind: "assumed", source: "achieved bandwidth of a memory-bound decode step" },
   stepOverhead: { value: 0.0015, unit: "s per iteration", kind: "assumed", source: "scheduler, sampling and launch overhead per engine iteration with CUDA graphs" },
   activationReserve: { value: 6e9, unit: "B", kind: "assumed", source: "memory held back for activations and the CUDA context" },

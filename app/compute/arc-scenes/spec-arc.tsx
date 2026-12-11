@@ -196,7 +196,7 @@ export const SPEC_ARC: { problem: ArcBeat; mechanism: ArcBeat; impact: ArcBeat; 
       lesson: `The same answer needs ${MIXED.baselineCalls - MIXED.targetCalls} fewer serial passes of Qwen3-4B, so it arrives ${(SPEC_TIME.serial / SPEC_TIME.speculative).toFixed(2)}× sooner, but only while the drafts are mostly right.`,
       from: MIXED.baselineCalls, to: MIXED.targetCalls, unit: "calls", digits: 0,
       what: "Serial large-model calls for the same 12-word answer",
-      cause: `Each verification pass keeps every guess up to the first wrong one, plus one word of its own. In wall time on one H100 that is ${SPEC_TIME.serial.toFixed(0)} → ${SPEC_TIME.speculative.toFixed(0)} ms for the answer: the draft model's steps are cheap but not free.`,
+      cause: `Each verification pass keeps every guess up to the first wrong one, plus one word of its own. In wall time on one RTX A6000 that is ${SPEC_TIME.serial.toFixed(0)} → ${SPEC_TIME.speculative.toFixed(0)} ms for the answer: the draft model's steps are cheap but not free.`,
       base: "One word per call", optimized: "Draft 4, verify once",
       cost: { what: `Drafted words thrown away, of ${MIXED.draftTokens}`, to: MIXED.draftTokens - MIXED.acceptedTokens, unit: "words", digits: 0 },
       Figure: Modes,

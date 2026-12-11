@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./project-second-page.css";
 import { useTr } from "./exhibit/i18n";
 import type { Brief } from "./posters/brief-data";
+import { highlight } from "./compute/stagecraft/stage-meter";
 import { usePageHandoff } from "./page-handoff";
 
 /**
@@ -44,20 +45,21 @@ function BriefView({ brief, compact }: { brief: Brief; compact: boolean }) {
   const tr = useTr();
   return (
     <div className="sb" data-compact={compact || undefined}>
+      <p className="sb-lead">{highlight(tr(brief.lead))}</p>
       <dl className="sb-facts">
         {brief.facts.map((f) => (
           <div key={f.label}><dt>{tr(f.label)}</dt><dd><strong>{tr(f.value)}</strong><small>{tr(f.note)}</small></dd></div>
         ))}
       </dl>
-      <div className="sb-tech"><small>{tr("Techniques")}</small>{brief.techniques.map((t) => <span key={t}>{tr(t)}</span>)}</div>
       <div className="sb-targets">
         {brief.targets.map((t, i) => (
           <section key={t.title} className="sb-target">
             <header>
-              <span>{tr("Target")} {i + 1}</span>
-              <h3>{tr(t.title)}</h3>
+              <span className="sb-art" aria-hidden="true"><t.Glyph /></span>
+              <h3><i className="sb-n">{i + 1}</i><span>{tr(t.title)}{t.note ? <small>{tr(t.note)}</small> : null}</span></h3>
               <strong>{t.metric}</strong>
-              <small>{tr(t.unit)}</small>
+              <p>{tr(t.explain)}</p>
+              <em>{tr(t.unit)}</em>
             </header>
             <ol>
               {t.steps.map((s) => (
@@ -65,7 +67,7 @@ function BriefView({ brief, compact }: { brief: Brief; compact: boolean }) {
                   <b>{tr(s.what)}</b>
                   <em>{tr(s.how)}</em>
                   <i>{s.value}</i>
-                  <u>{s.delta ?? ""}</u>
+                  <u>{s.delta ? tr(s.delta) : ""}</u>
                 </li>
               ))}
             </ol>

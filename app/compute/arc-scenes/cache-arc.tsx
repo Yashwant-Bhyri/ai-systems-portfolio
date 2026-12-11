@@ -1,14 +1,14 @@
 "use client";
 
-import { cacheRoutingStudy } from "../cache-routing-model";
+import { cacheRoutingStudy, RELEASE_MAX_MS, RELEASE_STEP_MS, TIME_SCALE } from "../cache-routing-model";
 import { ease, prog } from "../../exhibit/engine";
 import { makeImpact, type ArcBeat, type ArcLedger, type SceneProps } from "../stagecraft/module-arc";
 import { SideDelta, SideRow, SideTitle, SystemBoard, laneOpacity, phaseOf } from "../stagecraft/system-board";
 
 /* Cache-aware routing, as a full circle. Pages, waits and first-token times are
    the lab's cache-routing model on calibrated costs: 12 KV pages of 1,024 tokens
-   per replica, a 4,096-token shared prefix, a 2,048-token question, ~20 ms of
-   prefill per page (Qwen3-4B, one H100), 20 ms until pages free. */
+   per replica, a 4,096-token shared prefix, a 2,048-token question, one page's
+   prefill time (Qwen3-4B, one RTX A6000) until pages free. */
 const S = cacheRoutingStudy();
 const C = { prefix: "#63d4df", q: "#ffc267", other: "#4a5662", free: "rgba(255,255,255,.03)", wait: "#ff8f86", ink: "#eef2f6", out: "#b8e986" };
 const PROBLEM_MS = 11000, MECH_MS = 12500, HORIZON = Math.ceil((S.cold.firstToken + 10) / 20) * 20;
@@ -108,25 +108,25 @@ function Crossover({ t }: SceneProps) {
     </g>;
   };
   // right: first token against the wait for free pages
-  const X0 = 700, XW = 470, px = (ms: number) => X0 + (ms / 100) * XW, maxY = 150, py = (v: number) => 330 - (v / maxY) * 280;
+  const X0 = 700, XW = 470, px = (ms: number) => X0 + (ms / RELEASE_MAX_MS) * XW, maxY = 150 * TIME_SCALE, py = (v: number) => 330 - (v / maxY) * 280;
   const W = (ms: number) => cacheRoutingStudy({ retained: true, occupied: 8, releaseMs: ms }).warm.firstToken;
-  const pts = Array.from({ length: 21 }, (_, i) => i * 5).filter((ms) => ms <= 100 * k);
+  const pts = Array.from({ length: 21 }, (_, i) => (i * RELEASE_MAX_MS) / 20).filter((ms) => ms <= RELEASE_MAX_MS * k);
   return <svg viewBox="0 0 1200 380" role="img" aria-label="Both routes on one clock, and first-token time against the wait for free pages with the crossover marked">
     <text x={0} y={30} className="ma-l">the same request, routed two ways</text>
     {lane(S.cold, 70, "Cold replica", "#9cc5f5")}
     {lane(S.warm, 170, "Warm replica", C.out)}
     <path d={`M${sx(0)} 262H${sx(H)}`} className="ma-axis" />
-    {[0, 40, 80, 120].filter((v) => v <= H).map((v) => <text key={v} x={sx(v)} y={282} textAnchor="middle" className="ma-l">{v} ms</text>)}
+    {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((u) => u * 4 * RELEASE_STEP_MS).filter((v) => v <= H).map((v) => <text key={v} x={sx(v)} y={282} textAnchor="middle" className="ma-l">{v} ms</text>)}
     <text x={0} y={330} className="ma-k" style={{ fill: C.out }}>{S.delta} ms sooner</text>
     <text x={0} y={352} className="ma-l">{S.warm.reuse} of {S.promptBlocks} prompt pages were already cached</text>
     <text x={X0} y={30} className="ma-l">first token (ms) against the warm replica&rsquo;s wait for pages (ms)</text>
-    <path d={`M${X0} 330H${px(100)}M${X0} 330V50`} className="ma-axis" />
-    {[0, 50, 100, 150].map((v) => <text key={v} x={X0 - 8} y={py(v) + 4} textAnchor="end" className="ma-l">{v}</text>)}
-    {[0, 20, 40, 60, 80, 100].map((v) => <text key={v} x={px(v)} y={352} textAnchor="middle" className="ma-l">{v}</text>)}
-    <path d={`M${px(0)} ${py(S.cold.firstToken)}H${px(100)}`} stroke="#9cc5f5" strokeWidth={2} strokeDasharray="6 4" fill="none" />
+    <path d={`M${X0} 330H${px(RELEASE_MAX_MS)}M${X0} 330V50`} className="ma-axis" />
+    {[0, 50, 100, 150].map((u) => Math.round(u * TIME_SCALE)).map((v) => <text key={v} x={X0 - 8} y={py(v) + 4} textAnchor="end" className="ma-l">{v}</text>)}
+    {[0, 2, 4, 6, 8, 10].map((u) => u * RELEASE_STEP_MS).map((v) => <text key={v} x={px(v)} y={352} textAnchor="middle" className="ma-l">{v}</text>)}
+    <path d={`M${px(0)} ${py(S.cold.firstToken)}H${px(RELEASE_MAX_MS)}`} stroke="#9cc5f5" strokeWidth={2} strokeDasharray="6 4" fill="none" />
     <text x={px(0) + 6} y={py(S.cold.firstToken) - 10} className="ma-l" style={{ fill: "#9cc5f5" }}>cold route</text>
     {pts.length > 1 && <path d={pts.map((ms, i) => `${i ? "L" : "M"}${px(ms)} ${py(W(ms))}`).join("")} stroke={C.prefix} strokeWidth={2.5} fill="none" />}
-    <text x={px(12)} y={py(W(12)) + 24} className="ma-l" style={{ fill: C.prefix }}>warm route</text>
+    <text x={px(1.2 * RELEASE_STEP_MS)} y={py(W(1.2 * RELEASE_STEP_MS)) + 24} className="ma-l" style={{ fill: C.prefix }}>warm route</text>
     {S.crossover !== null && k >= 0.85 && <g><circle cx={px(S.crossover)} cy={py(S.cold.firstToken)} r={6} fill="#c7a6ff" /><text x={px(S.crossover) - 14} y={py(S.cold.firstToken) - 16} textAnchor="end" className="ma-n" style={{ fill: "#c7a6ff" }}>crossover · {S.crossover} ms wait</text></g>}
   </svg>;
 }

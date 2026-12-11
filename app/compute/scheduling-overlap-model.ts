@@ -29,14 +29,16 @@ export const OVERLAP_LABELS = [
 ] as const;
 /**
  * The GPU step is calibrated (calibration.ts): one decode step for two streams at
- * ~4k tokens of context each on an H100, memory-bound, rounded to 0.5 ms. CPU costs
+ * ~4k tokens of context each on an RTX A6000, memory-bound, rounded to 0.5 ms. CPU costs
  * are stated assumptions: a modern engine (C++ scheduler, CUDA graphs) versus a
  * Python scheduler. Derived from published specs, not profiled.
  */
 export const GPU_STEP_MS = Math.round(decodeStepSeconds(2, 2 * 4096, false) * 1000 * 2) / 2;
 export const HOST_PROFILES = {
   balanced: { label: "Balanced host", prepare: 1.5, gpu: GPU_STEP_MS, deliver: 1 },
-  "host-bound": { label: "Slower CPU", prepare: 4, gpu: GPU_STEP_MS, deliver: 2 },
+  // On an RTX A6000 a decode step takes ~17.5 ms, so the host only becomes the bottleneck when
+  // its own work per step is longer: a Python scheduler preparing and sampling a large batch.
+  "host-bound": { label: "Slower CPU", prepare: 20, gpu: GPU_STEP_MS, deliver: 4 },
   negligible: { label: "No CPU overhead", prepare: 0, gpu: GPU_STEP_MS, deliver: 0 },
 } as const;
 export const ANSWER_STREAMS = [

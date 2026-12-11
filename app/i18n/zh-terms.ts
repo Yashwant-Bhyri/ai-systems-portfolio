@@ -114,7 +114,7 @@ export const ZH_TERMS: Record<string, string> = {
   "one event per token": "每个 token 一个事件",
   "pages held after a disconnect": "断开后仍占用的分页",
   "KV cache sizing": "KV 缓存容量估算",
-  "per token · 12 users at 32k on 80 GB": "每 token · 80 GB 上 32k 上下文 12 个用户",
+  "per token · 7 users at 32k on 48 GB": "每 token · 48 GB 上 32k 上下文 7 个用户",
   "16-token pages · block table": "16 token 分页 · 块表",
   "tokens wasted per sequence": "每序列浪费的 token",
   "tiled · online softmax": "分块 · 在线 softmax",

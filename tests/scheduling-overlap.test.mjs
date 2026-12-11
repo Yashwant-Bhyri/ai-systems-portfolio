@@ -13,16 +13,16 @@ test("balanced overlap removes inter-step waiting, not device arithmetic", () =>
   const s = overlapStudy();
   assert.deepEqual(
     s.baseline.steps.map((x) => x.deliver.end),
-    [6, 12, 18, 24],
+    [17.5, 35, 52.5, 70],
   );
   assert.deepEqual(
     s.overlapped.steps.map((x) => x.deliver.end),
-    [6, 9.5, 13, 16.5],
+    [17.5, 32.5, 47.5, 62.5],
   );
-  // calibrated GPU step 3.5 ms (H100, two streams); modern host: 1.5 ms prepare, 1 ms deliver
+  // calibrated GPU step 15 ms (RTX A6000, two streams); modern host: 1.5 ms prepare, 1 ms deliver
   assert.equal(s.savedElapsed, 7.5);
-  assert.equal(s.baseline.gpuBusy, 14);
-  assert.equal(s.overlapped.gpuBusy, 14);
+  assert.equal(s.baseline.gpuBusy, 60);
+  assert.equal(s.overlapped.gpuBusy, 60);
   assert.equal(s.baseline.cpuBusy, 10);
   assert.equal(s.overlapped.cpuBusy, 10);
   assert.equal(s.baseline.gpuIdle, 10);
@@ -71,9 +71,9 @@ test("CPU bottleneck retains visible gaps even with overlap", () => {
   assert.ok(s.overlapped.gaps.reduce((sum, x) => sum + x.end - x.start, 0) > 0);
   assert.equal(
     s.overlapped.steps[0].deliver.end - s.baseline.steps[0].deliver.end,
-    0.5,
+    5,
   );
-  assert.equal(s.savedElapsed, 12.5);
+  assert.equal(s.savedElapsed, 49);
 });
 
 test("presentation holds do not add service time or completed tokens", () => {
@@ -91,14 +91,14 @@ test("presentation holds do not add service time or completed tokens", () => {
     assert.deepEqual(x.overlapped, y.overlapped);
   }
   assert.equal(overlapFrame(19500, s).overlapped.completed, 4);
-  assert.equal(overlapFrame(19500, s).baseline.completed, 2);
-  assert.equal(overlapFrame(19500, s).serviceMs, 16.5);
+  assert.equal(overlapFrame(19500, s).baseline.completed, 3);
+  assert.equal(overlapFrame(19500, s).serviceMs, 62.5);
 });
 
 test("the linked overlap window is the intersection of actual CPU and GPU work", () => {
   for (const [profile, expected] of [
     ["balanced", 1.5],
-    ["host-bound", 1.5],
+    ["host-bound", 11],
     ["negligible", 0],
   ]) {
     const window = preparationOverlap(overlapStudy(profile));
@@ -145,7 +145,7 @@ test("invalid controls fail explicitly and exported data preserves both clocks",
     JSON.stringify(overlapRecord(overlapStudy(), 19500, 2)),
   );
   assert.equal(record.frame.presentationMs, 19500);
-  assert.equal(record.frame.serviceMs, 16.5);
+  assert.equal(record.frame.serviceMs, 62.5);
   assert.equal(record.selectedStep, 2);
   assert.equal(record.study.baseline.gpuBusy, record.study.overlapped.gpuBusy);
   assert.match(record.evidence, /not a measured/);

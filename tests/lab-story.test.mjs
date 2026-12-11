@@ -138,7 +138,8 @@ test("fast execution changes rates, not the remaining token work", () => {
       close(next.tasks[i].prefill, prefillOf(t.inputTokens, t.computedInputTokens, true));
       close(old.tasks[i].decode, decodeOf(t.inputTokens, t.tokens, false));
       close(next.tasks[i].decode, decodeOf(t.inputTokens, t.tokens, true));
-      assert.ok(next.tasks[i].prefill < old.tasks[i].prefill && next.tasks[i].decode < old.tasks[i].decode);
+      // RTX A6000 (Ampere) has no FP8 Tensor Cores: prefill is no slower, decode reads half the bytes.
+      assert.ok(next.tasks[i].prefill <= old.tasks[i].prefill && next.tasks[i].decode < old.tasks[i].decode);
     }
   }
 });

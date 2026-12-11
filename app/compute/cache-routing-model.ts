@@ -2,7 +2,7 @@ import { STEP_OVERHEAD, decodeBytes, bandwidth, prefillSeconds } from "./calibra
 
 /**
  * A bounded admission/locality experiment on calibrated costs (calibration.ts):
- * Qwen3-4B on one H100, KV pages of 1,024 tokens. Prefill per page and decode per
+ * Qwen3-4B on one RTX A6000, KV pages of 1,024 tokens. Prefill per page and decode per
  * token are rounded to whole milliseconds. Derived from published specs, not telemetry.
  */
 export const BLOCK_TOKENS = 1024;
@@ -24,20 +24,28 @@ export type CacheRoutingConfig = {
   occupied: 4 | 8;
   releaseMs: number;
 };
-export const CACHE_ROUTING_DEFAULT: CacheRoutingConfig = {
-  retained: true,
-  occupied: 8,
-  releaseMs: 20,
-};
 const CAPACITY = 12,
   PREFIX = 4,
   SUFFIX = 2,
   OUTPUT = 2;
-/** One 1,024-token page of prompt, compute-bound. */
-const PREFILL_MS = Math.round((prefillSeconds(6 * BLOCK_TOKENS, 0, false) / 6) * 1000),
+/** One 1,024-token page of prompt, compute-bound; rounded to an even millisecond so half a page is whole. */
+const PREFILL_MS = Math.round((prefillSeconds(6 * BLOCK_TOKENS, 0, false) / 6) * 500) * 2,
   /** One output token at a ~6k-token context, memory-bound, plus the step overhead. */
   TOKEN_MS = Math.round((STEP_OVERHEAD + decodeBytes(6 * BLOCK_TOKENS, false) / bandwidth()) * 1000),
   OUTPUT_TOKENS = 32;
+/**
+ * The release delay is explored in steps of half a page of prefill, up to five pages: the range
+ * always holds the crossover (four pages) whatever the GPU. TIME_SCALE stretches the scene's
+ * axes against the 20 ms-per-page design point.
+ */
+export const RELEASE_STEP_MS = PREFILL_MS / 2;
+export const RELEASE_MAX_MS = 10 * RELEASE_STEP_MS;
+export const TIME_SCALE = PREFILL_MS / 20;
+export const CACHE_ROUTING_DEFAULT: CacheRoutingConfig = {
+  retained: true,
+  occupied: 8,
+  releaseMs: PREFILL_MS,
+};
 export type CacheRoute = "warm" | "cold";
 export type CachePage = {
   id: number;
@@ -55,7 +63,7 @@ export function cacheRoutingStudy(
     ![4, 8].includes(config.occupied) ||
     !Number.isFinite(config.releaseMs) ||
     config.releaseMs < 0 ||
-    config.releaseMs > 100
+    config.releaseMs > RELEASE_MAX_MS
   )
     throw new RangeError("Invalid cache-routing configuration");
   const make = (id: CacheRoute) => {
@@ -211,7 +219,7 @@ export function cacheRouteState(
 
 /** The crossover for a full warm replica: the four prefix pages of prefill it avoids. */
 export const PROBE_TIE = PREFIX * PREFILL_MS;
-export const PROBE_COLD = Math.min(100, PROBE_TIE + 20);
+export const PROBE_COLD = Math.min(RELEASE_MAX_MS, PROBE_TIE + PREFILL_MS);
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * clamp(t);
 export function cacheRoutingFrame(ms: number, study: CacheRoutingStudy) {
@@ -274,9 +282,9 @@ export function cacheRoutingFrame(ms: number, study: CacheRoutingStudy) {
 
 export function cacheRoutingSweep(config: CacheRoutingConfig) {
   return Array.from({ length: 11 }, (_, i) => {
-    const s = cacheRoutingStudy({ ...config, releaseMs: i * 10 });
+    const s = cacheRoutingStudy({ ...config, releaseMs: i * RELEASE_STEP_MS });
     return {
-      releaseMs: i * 10,
+      releaseMs: i * RELEASE_STEP_MS,
       warm: s.warm.firstToken,
       cold: s.cold.firstToken,
     };

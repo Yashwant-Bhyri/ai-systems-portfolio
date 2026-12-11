@@ -2,19 +2,24 @@ import { STEP_OVERHEAD, decodeStepSeconds, prefillSeconds } from "./calibration.
 
 /**
  * A deterministic teaching loop on calibrated costs (calibration.ts): Qwen3-4B on one
- * H100. Each prompt unit is a 64-token block, so request 3 is an 8,192-token document
+ * RTX A6000. Each prompt unit is a 64-token block, so request 3 is an 8,192-token document
  * and the 16/32/64 budgets are 1,024/2,048/4,096 prompt tokens per iteration. Output
  * units are single tokens. Derived from published specs, not GPU telemetry.
  */
 export const STREAM_MODEL_VERSION = "stream-continuity-v2";
 export const PROMPT_BLOCK_TOKENS = 64;
 export const STREAM_FILM_DURATION_MS = 36_000;
+/** The document arrives once both chats are streaming on the calibrated GPU: their prompts read, two or three words out. */
+const CHAT_READ_MS = STEP_OVERHEAD * 1000 + prefillSeconds(2 * 4 * PROMPT_BLOCK_TOKENS, 0, false) * 1000;
+const CHAT_STEP_MS = STEP_OVERHEAD * 1000 + decodeStepSeconds(2, 2 * 4 * PROMPT_BLOCK_TOKENS, false) * 1000;
+export const DOC_ARRIVAL_MS = Math.ceil((CHAT_READ_MS + 2.5 * CHAT_STEP_MS) / 10) * 10;
+export const SECOND_ARRIVAL_MS = DOC_ARRIVAL_MS + 6;
 export const STREAM_REQUESTS = [
   // two short chat questions (4 blocks = 256 tokens) are already streaming when the document arrives
   { id: 1, arrivalMs: 0, promptTokens: 4, outputTokens: 24 },
   { id: 2, arrivalMs: 0, promptTokens: 4, outputTokens: 24 },
-  { id: 3, arrivalMs: 40, promptTokens: 128, outputTokens: 12 },
-  { id: 4, arrivalMs: 46, promptTokens: 32, outputTokens: 8 },
+  { id: 3, arrivalMs: DOC_ARRIVAL_MS, promptTokens: 128, outputTokens: 12 },
+  { id: 4, arrivalMs: SECOND_ARRIVAL_MS, promptTokens: 32, outputTokens: 8 },
 ] as const satisfies readonly StreamInput[];
 
 export type StreamInput = {
@@ -134,14 +139,14 @@ export function streamFilmFrame(
   const memoryBlocked = document.admissionMs >= request1.completionMs;
   const entryTarget = memoryBlocked
     ? document.admissionMs + 12
-    : Math.max(40, gap?.endMs ?? 40);
+    : Math.max(DOC_ARRIVAL_MS, gap?.endMs ?? DOC_ARRIVAL_MS);
   const finish = Math.max(pair.whole.finishMs, pair.chunked.finishMs);
   const interpolate = (a: number, b: number, fraction: number) =>
     a + (b - a) * Math.max(0, Math.min(1, fraction));
   const serviceMs = t < 5_000
-    ? interpolate(23, 40, t / 5_000)
+    ? interpolate(Math.round(DOC_ARRIVAL_MS * 0.6), DOC_ARRIVAL_MS, t / 5_000)
     : t < 10_000
-      ? interpolate(40, Math.min(entryTarget, finish), (t - 5_000) / 5_000)
+      ? interpolate(DOC_ARRIVAL_MS, Math.min(entryTarget, finish), (t - 5_000) / 5_000)
       : t < 18_000
         ? interpolate(Math.min(entryTarget, finish), finish, (t - 10_000) / 8_000)
         : finish;
@@ -344,3 +349,9 @@ export function simulateStream(config: StreamConfig): StreamTrace {
     finalReservationPages: reserved,
   };
 }
+
+/** The film's shared millisecond axis: every supported capacity and budget finishes inside it. */
+export const STREAM_HORIZON_MS = Math.ceil(
+  Math.max(...([12, 24] as const).flatMap((capacityPages) => ([16, 32, 64] as const).flatMap((tokenBudget) =>
+    (["whole", "chunked"] as const).map((policy) => simulateStream({ policy, tokenBudget, capacityPages }).finishMs)))) / 100,
+) * 100;

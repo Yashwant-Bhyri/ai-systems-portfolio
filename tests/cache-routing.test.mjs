@@ -9,9 +9,12 @@ import {
   CACHE_ROUTING_MOMENTS,
 } from "../app/compute/cache-routing-model.ts";
 
+// All times in units of the calibrated costs: P per 1,024-token page of prefill, T per output token.
+const { prefillMsPerBlock: P, decodeMsPerToken: T } = cacheRoutingStudy();
+
 for (const retained of [true, false])
   for (const occupied of [4, 8])
-    for (const releaseMs of [0, 20, 40, 80, 100]) {
+    for (const releaseMs of [0, P, 2 * P, 4 * P, 5 * P]) {
       const config = { retained, occupied, releaseMs };
       test(`page conservation and exact events: ${JSON.stringify(config)}`, () => {
         const s = cacheRoutingStudy(config);
@@ -62,41 +65,41 @@ for (const retained of [true, false])
     }
 test("routing crossover separates saved work from first-token latency", () => {
   const light = cacheRoutingStudy();
-  // calibrated: 20 ms per 1,024-token page of prefill, 5 ms per output token (Qwen3-4B, one H100)
-  assert.equal(light.warm.firstToken, 65);
-  assert.equal(light.cold.firstToken, 125);
-  assert.equal(light.delta, 60);
-  const hot = cacheRoutingStudy({ retained: true, occupied: 8, releaseMs: 100 });
+  // calibrated on Qwen3-4B and one RTX A6000; the release defaults to one page of prefill
+  assert.equal(light.warm.firstToken, 3 * P + T);
+  assert.equal(light.cold.firstToken, 6 * P + T);
+  assert.equal(light.delta, 3 * P);
+  const hot = cacheRoutingStudy({ retained: true, occupied: 8, releaseMs: 5 * P });
   assert.equal(hot.workAvoided, 4);
-  assert.equal(hot.delta, -20);
+  assert.equal(hot.delta, -P);
   assert.equal(hot.winner, "cold");
-  const tie = cacheRoutingStudy({ retained: true, occupied: 8, releaseMs: 80 });
+  const tie = cacheRoutingStudy({ retained: true, occupied: 8, releaseMs: 4 * P });
   assert.equal(tie.delta, 0);
   assert.equal(tie.winner, "tie");
-  assert.equal(hot.crossover, 80);
+  assert.equal(hot.crossover, 4 * P);
   const available = cacheRoutingStudy({
     retained: true,
     occupied: 4,
-    releaseMs: 100,
+    releaseMs: 5 * P,
   });
   assert.equal(available.warm.start, 0);
   assert.equal(available.crossover, null);
   const evicted = cacheRoutingStudy({
     retained: false,
     occupied: 4,
-    releaseMs: 80,
+    releaseMs: 4 * P,
   });
   assert.equal(evicted.workAvoided, 0);
   assert.equal(evicted.warm.start, 0);
   assert.equal(evicted.delta, 0);
   assert.deepEqual(
     cacheRoutingSweep(hot.config).map((p) => p.warm),
-    Array.from({ length: 11 }, (_, i) => 45 + 10 * i),
+    Array.from({ length: 11 }, (_, i) => 2 * P + T + (P / 2) * i),
   );
 });
 
 test("reuse references the existing pages and never releases a different request's pages", () => {
-  const s = cacheRoutingStudy({ retained: true, occupied: 4, releaseMs: 100 });
+  const s = cacheRoutingStudy({ retained: true, occupied: 4, releaseMs: 5 * P });
   assert.deepEqual(s.warm.blockTable, [0, 1, 2, 3, 8, 9, 10, 11]);
   const admitted = cacheRouteState(s, "warm", 0);
   assert.deepEqual(
@@ -111,13 +114,13 @@ test("reuse references the existing pages and never releases a different request
     ],
   );
   // while the warm request streams, the other request's pages stay resident and untouched
-  const during = cacheRouteState(s, "warm", 99);
+  const during = cacheRouteState(s, "warm", 5 * P - 1);
   assert.deepEqual(
     during.pages.filter((p) => p.kind === "resident").map((p) => p.id),
     [4, 5, 6, 7],
   );
   assert.equal(during.owned, 12);
-  assert.equal(cacheRouteState(s, "warm", 100).pages.filter((p) => p.kind === "resident").length, 0);
+  assert.equal(cacheRouteState(s, "warm", 5 * P).pages.filter((p) => p.kind === "resident").length, 0);
   const complete = cacheRouteState(s, "warm", s.warm.complete);
   assert.equal(complete.retained, 4);
   assert.equal(complete.free, 8);
@@ -133,19 +136,19 @@ test("reuse references the existing pages and never releases a different request
 
 test("allocated capacity is not presented as already-computed KV", () => {
   const s = cacheRoutingStudy();
-  assert.equal(cacheRouteState(s, "cold", 19).pages[0].ready, false);
-  assert.equal(cacheRouteState(s, "cold", 20).pages[0].ready, true);
-  assert.equal(cacheRouteState(s, "cold", 20).pages[1].ready, false);
-  const first = cacheRouteState(s, "cold", 125);
+  assert.equal(cacheRouteState(s, "cold", P - 1).pages[0].ready, false);
+  assert.equal(cacheRouteState(s, "cold", P).pages[0].ready, true);
+  assert.equal(cacheRouteState(s, "cold", P).pages[1].ready, false);
+  const first = cacheRouteState(s, "cold", 6 * P + T);
   assert.equal(first.emitted, 1);
   assert.equal(first.pages[6].ready, false);
-  const fullOutputPage = cacheRouteState(s, "cold", 200);
+  const fullOutputPage = cacheRouteState(s, "cold", 6 * P + 16 * T);
   assert.equal(fullOutputPage.emitted, 16);
   assert.equal(fullOutputPage.pages[6].ready, true);
   assert.equal(fullOutputPage.pages[7].ready, false);
 });
 test("replay is reversible, holds both first-token events, and ends in reclamation", () => {
-  for (const releaseMs of [0, 20, 40, 80, 100]) {
+  for (const releaseMs of [0, P, 2 * P, 4 * P, 5 * P]) {
     const s = cacheRoutingStudy({ retained: true, occupied: 8, releaseMs });
     let prior = -1;
     for (let t = 0; t <= CACHE_ROUTING_DURATION; t += 100) {
@@ -186,7 +189,7 @@ test("invalid controls do not invent a placement", () => {
   for (const bad of [
     { retained: true, occupied: 12, releaseMs: 0 },
     { retained: true, occupied: 8, releaseMs: -1 },
-    { retained: true, occupied: 8, releaseMs: 101 },
+    { retained: true, occupied: 8, releaseMs: 5 * P + 1 },
     { retained: true, occupied: 8, releaseMs: NaN },
   ])
     assert.throws(() => cacheRoutingStudy(bad));
@@ -196,16 +199,16 @@ test("invalid controls do not invent a placement", () => {
 
 test("sensitivity sweep holds the crossover and the cold-route win, then restores the selected trace", () => {
   const s = cacheRoutingStudy();
-  assert.equal(cacheRoutingFrame(30000, s).probeReleaseMs, 20);
+  assert.equal(cacheRoutingFrame(30000, s).probeReleaseMs, P);
   for (const t of [33000, 34000, 35000])
-    assert.equal(cacheRoutingFrame(t, s).probeReleaseMs, s.crossover ?? 80);
+    assert.equal(cacheRoutingFrame(t, s).probeReleaseMs, s.crossover ?? 4 * P);
   for (const t of [38000, 39000, 40000])
-    assert.equal(cacheRoutingFrame(t, s).probeReleaseMs, 100);
-  assert.equal(cacheRoutingFrame(41500, s).probeReleaseMs, 20);
+    assert.equal(cacheRoutingFrame(t, s).probeReleaseMs, 5 * P);
+  assert.equal(cacheRoutingFrame(41500, s).probeReleaseMs, P);
   assert.equal(cacheRoutingFrame(41500, s).chart, false);
-  assert.equal(s.config.releaseMs, 20);
+  assert.equal(s.config.releaseMs, P);
   assert.equal(
-    cacheRoutingStudy({ ...s.config, releaseMs: 100 }).winner,
+    cacheRoutingStudy({ ...s.config, releaseMs: 5 * P }).winner,
     "cold",
   );
 });

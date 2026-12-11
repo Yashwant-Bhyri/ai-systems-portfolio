@@ -38,7 +38,7 @@ export const INFERENCE_CONCLUSION: ConclusionSpec = {
     ] },
   ],
   learned: "Each lever moves a different number: scheduling removes the wait, reuse removes the prompt read, and only faster decode moves the bill, because writing answers is where the GPU time goes.",
-  note: "96 synthetic requests; costs from a roofline calibrated on published H100 specs",
+  note: "96 synthetic requests; costs from a roofline calibrated on published RTX A6000 specs",
   links: [{ title: "Watch the results", href: withBase("/inference#inference-study") }],
 };
 

@@ -49,15 +49,15 @@ export function FigSSE() {
 
 /* ── KV cache sizing: weights first, then 4.5 GiB per 32k-token user until the GPU is full. ── */
 export function FigKVSizing() {
-  const PX = 5; // px per GB on the 80 GB bar
+  const PX = 8; // px per GB on the 48 GB bar
   const W = 8.04 * PX, U = 4.83 * PX; // 144 KiB × 32,768 tokens = 4.5 GiB = 4.83 GB
-  return <Fig label="KV cache sizing: 12 users at 32k context fit beside the weights on one 80 GB GPU">
-    <text x={0} y={12} className="gf-t">one 80 GB GPU · 32k-token context per user</text>
+  return <Fig label="KV cache sizing: 7 users at 32k context fit beside the weights and reserve on one 48 GB RTX A6000">
+    <text x={0} y={12} className="gf-t">one 48 GB RTX A6000 · 32k-token context per user</text>
     <text x={340} y={12} textAnchor="end" className="gf-t">users</text>
-    {Array.from({ length: 12 }, (_, i) => <text key={i} x={400} y={12} textAnchor="end" className="gf-n" opacity={0}>{i + 1}<Win a={0.1 + i * 0.05} b={i < 11 ? 0.142 + i * 0.05 : 0.96} /></text>)}
-    <rect x={0} y={32} width={400} height={34} rx={3} className="gf-slot" />
+    {Array.from({ length: 7 }, (_, i) => <text key={i} x={400} y={12} textAnchor="end" className="gf-n" opacity={0}>{i + 1}<Win a={0.1 + i * 0.05} b={i < 6 ? 0.142 + i * 0.05 : 0.96} /></text>)}
+    <rect x={0} y={32} width={48 * PX} height={34} rx={3} className="gf-slot" />
     <rect x={0} y={32} width={W} height={34} rx={3} className="g-m" opacity={0.9} />
-    {Array.from({ length: 12 }, (_, i) => <rect key={i} x={W + 1 + i * U} y={32} width={U - 2} height={34} rx={2} className="g-a" opacity={0}><Win a={0.1 + i * 0.05} b={0.96} to={0.88} /></rect>)}
+    {Array.from({ length: 7 }, (_, i) => <rect key={i} x={W + 1 + i * U} y={32} width={U - 2} height={34} rx={2} className="g-a" opacity={0}><Win a={0.1 + i * 0.05} b={0.96} to={0.88} /></rect>)}
     <rect x={W + 12 * U + 1} y={32} width={400 - W - 12 * U - 1} height={34} rx={2} className="gf-hatch" opacity={0}><Win a={0.72} b={0.96} /></rect>
     <text x={0} y={88} className="gf-t">weights 8 GB</text>
     <text x={400} y={88} textAnchor="end" className="gf-t" opacity={0}>reserve 14 GB<Win a={0.72} b={0.96} /></text>

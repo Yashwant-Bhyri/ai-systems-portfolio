@@ -3,7 +3,7 @@ import { POLICIES, TASKS, simulateLab } from "./lab-simulation.ts";
 
 /**
  * Iteration-level batching on the laboratory's own cohort: the RL checkpoint at 2×
- * thought, 96 requests over one shared document, two H100 replicas. The lab's
+ * thought, 96 requests over one shared document, two RTX A6000 replicas. The lab's
  * workers run one request at a time; here every engine step carries every running
  * request, so each 8 GB weight read is shared. From the calibrated serving
  * simulator, not a hardware measurement.
