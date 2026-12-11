@@ -1779,7 +1779,7 @@ function FlagshipChapter({
     observeSelector: ".vx-walkthrough",
   });
   // On the home page the two main projects' architecture hands on to its second page once every step has been lit.
-  usePageHandoff(overviewRef, part === "overview" && compute && overviewController.complete, `${id}-second`, ARCH_STEP_MS + 600);
+  usePageHandoff(overviewRef, part === "overview" && compute && overviewController.complete, id === "post-training" ? "inference" : "mindscape", ARCH_STEP_MS + 600);
   const moveToMicroscope = useChapterHandoff({
     overviewRef,
     microscopeRef,
@@ -1896,11 +1896,12 @@ function FlagshipChapter({
   );
 }
 
-function AntigravityChapter() {
+function AntigravityChapter({ part = "full" }: { part?: "overview" | "full" }) {
   return (
     <FlagshipChapter
+      part={part}
       id="antigravity"
-      number="01"
+      number="04"
       brand="ANTIGRAVITY"
       category="PRODUCTION-GRADE SOFTWARE PRODUCT · REAL-TIME AI-NATIVE INTERVIEWING PLATFORM"
       title="Production-grade AI interview software for automating technical interviews at scale."
@@ -1952,11 +1953,12 @@ function FilmoraChapter() {
   );
 }
 
-function MindScapeChapter() {
+function MindScapeChapter({ part = "full" }: { part?: "overview" | "full" }) {
   return (
     <FlagshipChapter
+      part={part}
       id="mindscape"
-      number="02"
+      number="03"
       brand="MINDSCAPE"
       category="MEDICAL AI R&D PROJECT · CLINICIAN-SUPPORT PRODUCT"
       title="A medical AI assistant for evidence-grounded, clinician-controlled mental-health screening and diagnostic review."
@@ -2163,7 +2165,7 @@ function ResearchSection() {
     <div ref={sequenceRef} className="vx-research-sequence" data-motion-paused={!playing}>
       <section id="research" className="vx-research vx-research-page vx-section-shell vx-page" data-vx-page>
         <div className="vx-research-heading">
-          <span>06 / OPEN SOURCE · RESEARCH · R&amp;D</span>
+          <span>05 / OPEN SOURCE · RESEARCH · R&amp;D</span>
           <h2>Open-source, research, internship, and R&amp;D work—six systems with the mechanism visible.</h2>
           <div>
             <p>Each record shows what ran, how it was evaluated, and what the work produced.</p>
@@ -2268,7 +2270,7 @@ function ContactDock() {
   );
 }
 
-function ContactSection() {
+function ContactSection({ qr, siteUrl }: { qr?: string; siteUrl?: string }) {
   return (
     <section id="contact" className="vx-contact-page vx-page" data-vx-page>
       <div className="vx-section-shell">
@@ -2284,7 +2286,12 @@ function ContactSection() {
         </div>
         <div className="vx-contact-page-card">
           <ContactChannels />
-          <small>WeChat: Yashwant_Bhyri · QR available on request.</small>
+          {qr ? (
+            <div className="vx-contact-qr">
+              <div dangerouslySetInnerHTML={{ __html: qr }} />
+              <p><strong>Scan to open this portfolio on your phone</strong><small>{siteUrl?.replace(/^https?:\/\//, "")}</small></p>
+            </div>
+          ) : <small>WeChat: Yashwant_Bhyri · QR available on request.</small>}
         </div>
         <footer className="vx-contact-footer">
           <div><strong>Yashwant Bhyri</strong><span>AI Systems · AI Agents · Full-Stack AI / ML</span></div>
@@ -2297,6 +2304,23 @@ function ContactSection() {
 }
 
 function useExperienceMotion(shellRef: React.RefObject<HTMLElement | null>, reducedMotion: boolean) {
+  // Only the pages near the screen animate. Everything else is frozen (and, through
+  // content-visibility in CSS, not even painted), so a long page costs what one screen costs.
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) (e.target as HTMLElement).dataset.offscreen = e.isIntersecting ? "false" : "true";
+    }, { rootMargin: "25% 0px 25% 0px" });
+    const watch = () => shell.querySelectorAll<HTMLElement>("[data-vx-page]").forEach((el) => {
+      if (el.dataset.offscreen === undefined) { el.dataset.offscreen = "true"; io.observe(el); }
+    });
+    watch();
+    const mo = new MutationObserver(watch);
+    mo.observe(shell, { childList: true, subtree: false });
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, [shellRef]);
+
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
@@ -2383,7 +2407,7 @@ function ComputeSecondPage({ domain }: { domain: "inference" | "training" }) {
       enter={`${href}?labnav=show#${id}-study`}
       lab={<LabPreview training={training} />}
       guide={training ? TRAINING_GUIDE : INFERENCE_GUIDE}
-      next={training ? "inference" : "mindscape"}
+      next={`${id}-study`}
       doors={[
         { key: "microscope", question: training ? "How does each training step work?" : "How is a request actually served?", name: training ? "Step by step, in the microscope" : "Request by request, in the microscope", href: `${href}#${id}-microscope`, node: training
           ? <MiniMicroscope id={id} accent="rose" brand="ADVANCED POST-TRAINING" steps={TRAINING_STEPS} Visual={TrainingVisual} proof={TRAINING_PROOF} conclusion={TRAINING_CONCLUSION} />
@@ -2394,7 +2418,7 @@ function ComputeSecondPage({ domain }: { domain: "inference" | "training" }) {
   );
 }
 
-export function PortfolioV2() {
+export function PortfolioV2({ qr, siteUrl }: { qr?: string; siteUrl?: string } = {}) {
   const reducedMotion = useReducedMotion();
   const shellRef = useRef<HTMLElement>(null);
   const t = useT();
@@ -2415,14 +2439,14 @@ export function PortfolioV2() {
         <ProfileSection />
         <ProjectIndex />
         {/* Two levels: the architecture and a live second page here; microscope and laboratory on /post-training and /inference */}
+        {/* The home page carries each project's architecture only; its results, microscope and
+            laboratory branch off to the project's own page, so one screen says one thing. */}
         <TrainingChapter part="overview" />
-        <ComputeSecondPage domain="training" />
         <InferenceChapter part="overview" />
-        <ComputeSecondPage domain="inference" />
-        <MindScapeChapter />
-        <AntigravityChapter />
+        <MindScapeChapter part="overview" />
+        <AntigravityChapter part="overview" />
         <ResearchSection />
-        <ContactSection />
+        <ContactSection qr={qr} siteUrl={siteUrl} />
         <ContactDock />
       </main>
     </>
@@ -2443,15 +2467,18 @@ export function ProjectDepthPage({ domain }: { domain: "inference" | "training" 
       <header className="vx-header">
         <Link href="/" className="vx-brand" aria-label="Yashwant Bhyri, portfolio home"><span>YB</span><div><strong>Yashwant Bhyri</strong><small>{t.brand.subtitle}</small></div></Link>
         <nav aria-label="Project navigation">
-          <Link href="/#work">All projects</Link>
+          <Link href="/#projects">All projects</Link>
           <a href={`#${id}`}>Architecture</a>
+          <a href={`#${id}-second`}>Results</a>
           <a href={`#${id}-study`}>Results laboratory</a>
           <a href={`#${id}-microscope`}>Component microscope</a>
         </nav>
         <a className="vx-header-resume" href={assetPath("/yashwant-bhyri-resume.pdf")} target="_blank" rel="noreferrer">{t.resume}</a>
         <LangSwitch />
       </header>
-      {domain === "inference" ? <InferenceChapter results={<LabSlot domain={domain} />} /> : <TrainingChapter results={<LabSlot domain={domain} />} />}
+      {domain === "inference"
+        ? <InferenceChapter results={<><ComputeSecondPage domain={domain} /><LabSlot domain={domain} /></>} />
+        : <TrainingChapter results={<><ComputeSecondPage domain={domain} /><LabSlot domain={domain} /></>} />}
       <ContactDock />
     </main>
   );
@@ -2470,7 +2497,7 @@ export function FlagshipDepthPage({ project }: { project: "antigravity" | "minds
       <header className="vx-header">
         <Link href="/" className="vx-brand" aria-label="Yashwant Bhyri, portfolio home"><span>YB</span><div><strong>Yashwant Bhyri</strong><small>{t.brand.subtitle}</small></div></Link>
         <nav aria-label="Project navigation">
-          <Link href="/#work">All projects</Link>
+          <Link href="/#projects">All projects</Link>
           <a href={`#${project}`}>Architecture</a>
           <a href={`#${project}-microscope`}>Component microscope</a>
         </nav>

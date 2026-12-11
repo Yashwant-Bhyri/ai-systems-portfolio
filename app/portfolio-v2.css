@@ -7435,3 +7435,9 @@ html {
 .vx-contact-dock { transition: opacity .35s ease, transform .35s ease; }
 .vx-contact-dock[data-aside] { opacity: 0; transform: translateY(-6px); visibility: hidden; }
 .vx-contact-dock[data-aside] * { pointer-events: none !important; }
+
+/* Pages away from the screen are frozen and skipped by the renderer: one screen's cost, however long the page. */
+.vx-shell [data-offscreen="true"] *,
+.vx-shell [data-offscreen="true"] *::before,
+.vx-shell [data-offscreen="true"] *::after { animation-play-state: paused !important; }
+.vx-shell [data-vx-page] { content-visibility: auto; contain-intrinsic-size: auto 100vh; }

@@ -94,3 +94,47 @@
 .pf-skills li.pf-more { padding-left: 0; color: color-mix(in srgb, var(--vx-lime) 80%, white); font-weight: 500; }
 .pf-skills li.pf-more::before { display: none; }
 .pf-layer[data-open] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--vx-lime) 75%, transparent), 0 18px 50px -32px color-mix(in srgb, var(--vx-lime) 70%, transparent); }
+
+/* ── role lens: what the role asks for → where I've done it ── */
+.pf-fit .pf-head { align-items: flex-end; }
+.pf-fit-hint { margin: 0; color: #7f8b96; font: 500 12px/1 var(--font-geist-mono), monospace; letter-spacing: 0.08em; }
+.pf-fit .pf-also { margin: 6px 4px 0; color: #7f8b96; font: 400 12.5px/18px var(--font-geist-sans), sans-serif; }
+.pf-fit .pf-stack { gap: 7px; justify-content: center; }
+.pf-fit-cols { display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); gap: 20px; padding: 0 20px 2px; color: #7f8b96; font: 500 10.5px/13px var(--font-geist-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+.vx-shell .pf-layer.pf-req {
+  flex: 0 0 auto; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); grid-template-areas: none; align-items: center; gap: 20px; padding: 11px 20px;
+  animation: pf-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pf-req-ask { color: var(--vx-ink); font: 500 15.5px/21px var(--font-geist-sans), sans-serif; letter-spacing: -0.01em; text-wrap: balance; }
+.pf-req-proofs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.pf-req-proofs a { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 5px 8px; margin: 0 -8px; border-radius: 8px; color: #c9d2db; text-decoration: none; font: 400 13.5px/19px var(--font-geist-sans), sans-serif; transition: background 0.2s, color 0.2s; }
+.pf-req-proofs a:hover { background: rgba(255, 255, 255, 0.05); color: var(--vx-ink); }
+.pf-req-proofs i { color: #6e7886; font-style: normal; font-size: 12px; }
+.pf-ev { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font: 500 10.5px/16px var(--font-geist-mono), monospace; letter-spacing: 0.02em; white-space: nowrap; }
+.pf-ev::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.pf-ev[data-kind="shipped"] { color: var(--vx-lime); }
+.pf-ev[data-kind="internship"] { color: #a28cff; }
+.pf-ev[data-kind="research"] { color: #78a8ff; }
+.pf-ev[data-kind="prototype"] { color: #62e9ff; }
+.pf-ev[data-kind="simulated"] { color: #ffc267; }
+.pf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; padding: 0 4px; }
+.pf-tools small { margin-right: 6px; color: #7f8b96; font: 500 10.5px/13px var(--font-geist-mono), monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+.pf-tools span { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); color: #b7c0c9; font: 400 12px/16px var(--font-geist-sans), sans-serif; }
+@media (max-width: 900px) {
+  .pf-fit-cols { display: none; }
+  .vx-shell .pf-layer.pf-req { grid-template-columns: 1fr; gap: 8px; }
+  .pf-req-proofs a { grid-template-columns: 1fr; gap: 4px; }
+  .pf-req-proofs i { display: none; }
+}
+
+/* contact QR for booths */
+.vx-contact-qr { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.02); }
+.vx-contact-qr > div { flex: 0 0 auto; width: 104px; padding: 8px; border-radius: 10px; background: #f4f5ef; }
+.vx-contact-qr svg { display: block; width: 100%; height: auto; }
+.vx-contact-qr p { display: grid; gap: 4px; margin: 0; }
+.vx-contact-qr strong { color: var(--vx-ink); font: 500 14px/19px var(--font-geist-sans), sans-serif; }
+.vx-contact-qr small { color: #7f8b96; font: 400 11.5px/15px var(--font-geist-mono), monospace; }
+@media (max-width: 900px) {
+  .pf-fit-hint, .pf-fit .pf-role-more { display: none; }
+  .vx-shell .pf-fit .pf-role { min-height: 0; height: auto; }
+}

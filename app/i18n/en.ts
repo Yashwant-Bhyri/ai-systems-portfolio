@@ -83,15 +83,15 @@ export const en: Dictionary = {
         ],
       },
       {
-        full: "My engineering record spans 3 internships and 2 research experiences across applied AI systems.",
-        compact: "3 engineering internships and 2 research experiences across applied AI systems.",
+        full: "Right now I'm an AI Agent Development intern at Wondershare Filmora; before that, internships and research at Optek, BIRD-SQL and CUHK-Shenzhen NLP.",
+        compact: "AI Agent Development intern at Wondershare Filmora; earlier at Optek, BIRD-SQL and CUHK-SZ NLP.",
         highlights: [
-          { phrase: "3 internships", kind: "metric" },
-          { phrase: "2 research experiences", kind: "metric" },
+          { phrase: "AI Agent Development intern at Wondershare Filmora", kind: "metric" },
+          { phrase: "Optek, BIRD-SQL and CUHK-Shenzhen NLP", kind: "proof" },
         ],
         compactHighlights: [
-          { phrase: "3 engineering internships", kind: "metric" },
-          { phrase: "2 research experiences", kind: "metric" },
+          { phrase: "Wondershare Filmora", kind: "metric" },
+          { phrase: "Optek, BIRD-SQL and CUHK-SZ NLP", kind: "proof" },
         ],
       },
     ],

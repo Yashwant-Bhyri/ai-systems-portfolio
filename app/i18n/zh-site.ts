@@ -131,7 +131,7 @@ export const ZH_SITE: Record<string, string> = {
   "Production-grade AI interview software for automating technical interviews at scale.": "生产级 AI 面试系统，规模化自动完成技术面试。",
   "The candidate speaks inside a controlled technical interview—not a chat form.": "候选人是在一场受控的技术面试中作答，而不是在填聊天表单。",
   "Real product surface": "真实产品界面",
-  "06 / OPEN SOURCE · RESEARCH · R&D": "06 / 开源 · 研究 · 研发",
+  "05 / OPEN SOURCE · RESEARCH · R&D": "05 / 开源 · 研究 · 研发",
   "Open-source, research, internship, and R&D work—six systems with the mechanism visible.": "开源、科研、实习与研发：六个系统，机制全部展开。",
   "Each record shows what ran, how it was evaluated, and what the work produced.": "每条记录都说明：跑了什么、怎么评测、产出了什么。",
   "Applied R&D across operational AI, browser perception, and controlled generation.": "应用研发：运营 AI、浏览器端感知与可控生成。",

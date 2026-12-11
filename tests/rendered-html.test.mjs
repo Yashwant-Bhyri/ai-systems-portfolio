@@ -48,35 +48,14 @@ function storyAnnotations(source) {
   return [...source.matchAll(/^\s{4}annotation: "([^"]+)"/gm)].map((match) => match[1]);
 }
 
-test("home page reads first: identity, four case studies, experience, roles, contact", async () => {
+test("server-renders the recruiter-first portfolio", async () => {
   const response = await render();
-  assert.equal(response.status, 200);
-  const html = await response.text();
-  assert.match(html, /<title>Yashwant Bhyri — AI Engineer/);
-  assert.match(html, /I build AI systems end to end\./);
-  assert.match(html, /我做端到端的 AI 系统。/);
-  for (const id of ["work", "interview-ai", "post-training", "inference", "medical-ai", "experience", "fit", "contact"]) {
-    assert.match(html, new RegExp(`id="${id}"`), id);
-  }
-  // The current internship from the résumé is on the page, and simulated figures say so.
-  assert.match(html, /Wondershare Filmora/);
-  assert.match(html, /Simulated study/);
-  // Deep dives and the original guided tour stay one click away.
-  for (const href of ["/tour/", "/interview-ai/", "/medical-ai/", "/inference/", "/post-training/"]) {
-    assert.match(html, new RegExp(`href="${href}"`), href);
-  }
-  // No self-driving machinery on the home page.
-  assert.doesNotMatch(html, /vx-hero-script|vx-signal-ticker|scroll-snap/);
-  assert.match(html, /<svg[^>]*viewBox="0 0 \d+ \d+"/); // the QR code
-});
-
-test("server-renders the original guided tour", async () => {
-  const response = await render("/tour/");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /The guided tour · Yashwant Bhyri/);
+  assert.match(html, /<title>Yashwant Bhyri — AI Engineer/);
+  assert.match(html, /name="theme-color" content="#07080a"/);
   assert.match(html, /Skip to portfolio content/);
   assert.match(html, /Hi, welcome to my portfolio/);
   assert.match(html, /vx-hero-highlight/);
@@ -87,19 +66,22 @@ test("server-renders the original guided tour", async () => {
   assert.match(html, /Real-time AI-Native Interviewing Platform/);
   // Filmora is set aside (round 6); each compute project shows its architecture and a poster here.
   assert.doesNotMatch(html, /href="#filmora"/);
-  // Each project's second page leads into its results laboratory; its live panels mount near the screen.
-  assert.match(html, /id="inference-second"/);
-  assert.match(html, /id="post-training-second"/);
+  // The home page keeps each project's architecture; its results page, microscope and laboratory branch off.
+  assert.doesNotMatch(html, /id="inference-second"/);
+  assert.doesNotMatch(html, /id="post-training-second"/);
+  assert.doesNotMatch(html, /id="(antigravity|mindscape)-microscope"/);
   assert.match(html, /href="\/inference[?#]/);
+  assert.match(html, /href="\/mindscape#mindscape-microscope"/);
+  assert.match(html, /href="\/antigravity#antigravity-microscope"/);
+  // Roles are read as job descriptions: requirement on one side, typed evidence on the other.
+  assert.match(html, /What each role asks for, and where I&#x27;ve already done it\./);
+  assert.match(html, /class="pf-ev" data-kind="shipped"/);
+  assert.match(html, /Wondershare Filmora/);
   assert.match(html, /Medical AI Clinician-Support Product/);
   assert.match(html, /Open-Source, Research &amp; R&amp;D Experience/);
   assert.match(html, /PRODUCTION-GRADE SOFTWARE PRODUCT/);
   assert.match(html, /MEDICAL AI R&amp;D PROJECT/);
   assert.match(html, /250\+ completed interviews/);
-  assert.match(html, /IMPLEMENTATION SIGNAL/);
-  assert.match(html, /vx-stage-signal-console/);
-  assert.match(html, /vx-signal-ticker-track-base/);
-  assert.match(html, /vx-signal-ticker-track-mask/);
   assert.match(html, /href="\/yashwant-bhyri-resume\.pdf"/);
 });
 
@@ -111,22 +93,30 @@ test("removes the rejected imitation Antigravity walkthrough route", async () =>
 });
 
 test("renders both compute projects as complete, navigable flagship chapters", async () => {
-  for (const path of ["/interview-ai/", "/medical-ai/"]) assert.equal((await render(path)).status, 200, path);
   // Two levels: the main page holds each project's architecture; its own route holds
   // architecture → component microscope → results laboratory.
-  const main = await (await render("/tour/")).text();
+  const main = await (await render()).text();
   const deep = await Promise.all(["/inference/", "/post-training/"].map(async (path) => {
     const response = await render(path);
     assert.equal(response.status, 200, path);
     return response.text();
   }));
   const html = deep.join("\n");
+  for (const path of ["/antigravity/", "/mindscape/"]) {
+    const page = await (await render(path)).text();
+    assert.match(page, new RegExp(`id="${path.slice(1, -1)}-microscope"`), path);
+    // The microscope's implementation-signal console lives on the project's own page.
+    assert.match(page, /IMPLEMENTATION SIGNAL/);
+    assert.match(page, /vx-stage-signal-console/);
+    assert.match(page, /vx-signal-ticker-track-base/);
+  }
   for (const [i, id] of ["inference", "post-training"].entries()) {
     assert.match(main, new RegExp(`href="#${id}"`));
     assert.match(main, new RegExp(`id="${id}"`));
     assert.doesNotMatch(main, new RegExp(`id="${id}-microscope"`));
     assert.match(deep[i], new RegExp(`id="${id}-microscope"`));
     assert.match(deep[i], new RegExp(`id="${id}-study"`));
+    assert.match(deep[i], new RegExp(`id="${id}-second"`));
   }
   assert.match(html, /Paged KV cache/);
   assert.match(html, /Speculative decode/);

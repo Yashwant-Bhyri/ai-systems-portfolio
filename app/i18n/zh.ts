@@ -82,15 +82,15 @@ export const zh: Dictionary = {
         ],
       },
       {
-        full: "我的工程经历包括 3 段实习和 2 段研究经历，均围绕应用型 AI 系统。",
-        compact: "3 段工程实习和 2 段研究经历，均围绕应用型 AI 系统。",
+        full: "目前我是万兴科技 Filmora 的 AI Agent 开发实习生；此前在 Optek、BIRD-SQL 与港中大（深圳）NLP 组实习和做研究。",
+        compact: "万兴科技 Filmora AI Agent 开发实习生；此前在 Optek、BIRD-SQL 与港中大（深圳）NLP 组。",
         highlights: [
-          { phrase: "3 段实习", kind: "metric" },
-          { phrase: "2 段研究经历", kind: "metric" },
+          { phrase: "万兴科技 Filmora 的 AI Agent 开发实习生", kind: "metric" },
+          { phrase: "Optek、BIRD-SQL 与港中大（深圳）NLP 组", kind: "proof" },
         ],
         compactHighlights: [
-          { phrase: "3 段工程实习", kind: "metric" },
-          { phrase: "2 段研究经历", kind: "metric" },
+          { phrase: "万兴科技 Filmora AI Agent 开发实习生", kind: "metric" },
+          { phrase: "Optek、BIRD-SQL 与港中大（深圳）NLP 组", kind: "proof" },
         ],
       },
     ],
