@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { highlight } from "./compute/stagecraft/stage-meter";
 import "./project-second-page.css";
 import { useTr } from "./exhibit/i18n";
-import { IntroLabels, type IntroLabel, type IntroLine } from "./compute/stagecraft/intro-labels";
+import type { Brief } from "./posters/brief-data";
+import { usePageHandoff } from "./page-handoff";
 
 /**
- * A project's second page takes people into its depth: the two questions people come with, each
- * answered live at a size that can be read, then every laboratory title one click from opening.
+ * A project's results page. It opens on the brief: the model, what it was measured on, the techniques,
+ * and for each of the two optimization targets how much every step moved it. Then the brief steps to
+ * the side and the centre shows one thing at a time: how each step works, what each step gave, and the
+ * results laboratory.
  */
 export type Door = { key: string; question: string; name: string; href: string; node: ReactNode };
 const DESIGN_W = 1512, DESIGN_H = 860;
@@ -37,55 +39,124 @@ function DoorView({ door, seen }: { door: Door; seen: boolean }) {
   );
 }
 
-/**
- * The guide's opening line and its numbered aims frame the result; its steps are kept for the data shape.
- */
-export type GuideStep = { text: string; target: "microscope" | "poster" | "lab" };
-/** An intro line is a sentence, or a row of numbered aims, each with its picture. */
-export type { IntroLabel, IntroLine } from "./compute/stagecraft/intro-labels";
-export type Guide = { intro: readonly IntroLine[]; steps: readonly GuideStep[]; cta: string };
-/**
- * The results page says one thing: what the project achieved. The aims sit quietly at the left; the
- * result poster takes the stage. How each step works and every figure are the next two sections of
- * the page, one link each, never shown at the same time as the answer.
- */
-export function ProjectSecondPage({ id, accent, name, title, doors, guide }: { id: string; accent: string; name: string; title: string; enter?: string; lab?: ReactNode; doors: readonly Door[]; guide: Guide; next?: string }) {
+
+function BriefView({ brief, compact }: { brief: Brief; compact: boolean }) {
+  const tr = useTr();
+  return (
+    <div className="sb" data-compact={compact || undefined}>
+      <dl className="sb-facts">
+        {brief.facts.map((f) => (
+          <div key={f.label}><dt>{tr(f.label)}</dt><dd><strong>{tr(f.value)}</strong><small>{tr(f.note)}</small></dd></div>
+        ))}
+      </dl>
+      <div className="sb-tech"><small>{tr("Techniques")}</small>{brief.techniques.map((t) => <span key={t}>{tr(t)}</span>)}</div>
+      <div className="sb-targets">
+        {brief.targets.map((t, i) => (
+          <section key={t.title} className="sb-target">
+            <header>
+              <span>{tr("Target")} {i + 1}</span>
+              <h3>{tr(t.title)}</h3>
+              <strong>{t.metric}</strong>
+              <small>{tr(t.unit)}</small>
+            </header>
+            <ol>
+              {t.steps.map((s) => (
+                <li key={s.what}>
+                  <b>{tr(s.what)}</b>
+                  <em>{tr(s.how)}</em>
+                  <i>{s.value}</i>
+                  <u>{s.delta ?? ""}</u>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+      <p className="sb-note"><span className="pf-ev" data-kind="simulated">{tr("Simulated study")}</span> {tr(brief.note)}</p>
+    </div>
+  );
+}
+
+const STAGE_MS = [15000, 17000, 15000];
+
+export function ProjectSecondPage({ id, accent, name, title, brief, doors, lab, enter, stages, next }: {
+  id: string; accent: string; name: string; title: string; brief: Brief; doors: readonly Door[]; lab: ReactNode; enter: string;
+  /** Names of the three panels after the brief. */
+  stages: readonly [string, string, string];
+  /** Where the page hands the visitor on once the walk has reached the laboratory. */
+  next?: string;
+}) {
+  const tr = useTr();
   const root = useRef<HTMLElement>(null);
-  const [seen, setSeen] = useState(false);
+  const [near, setNear] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [stage, setStage] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [walked, setWalked] = useState(false);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    // The live poster exists only while the page is near the screen: far away, it costs nothing.
-    const near = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0, rootMargin: "60% 0px" });
-    near.observe(el);
-    return () => near.disconnect();
+    // The live panels exist only while the page is near the screen: far away, they cost nothing.
+    const a = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "60% 0px" });
+    const b = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.55 });
+    a.observe(el); b.observe(el);
+    return () => { a.disconnect(); b.disconnect(); };
   }, []);
-  const tr = useTr();
-  const poster = doors.find((d) => d.key === "poster") ?? doors[0];
-  const lead = guide.intro.find((l): l is string => typeof l === "string");
-  const aims = guide.intro.find((l) => typeof l !== "string") as { labels: readonly IntroLabel[] } | undefined;
+  // One walk: brief → how each step works → what each step gave → laboratory. A click takes over.
+  const auto = inView && !held && stage < 3 && !matchMediaReduced();
+  useEffect(() => {
+    if (!auto) return;
+    const t = window.setTimeout(() => setStage((s) => s + 1), STAGE_MS[stage]);
+    return () => window.clearTimeout(t);
+  }, [auto, stage]);
+  useEffect(() => {
+    if (stage !== 3 || held || !inView) return;
+    const t = window.setTimeout(() => setWalked(true), 9000);
+    return () => window.clearTimeout(t);
+  }, [stage, held, inView]);
+  usePageHandoff(root, !!next && walked, next ?? "", 400);
+  const pick = (n: number) => { setHeld(true); setStage(n); };
+  const microscope = doors.find((d) => d.key === "microscope") ?? doors[0];
+  const poster = doors.find((d) => d.key === "poster") ?? doors[1];
+  const labels = [tr("The brief"), ...stages.map(tr)];
   return (
-    <section ref={root} id={`${id}-second`} className={`sp-page sp-focus vx-page vx-accent-${accent}`} data-vx-page>
-      <header className="sp-head">
+    <section ref={root} id={`${id}-second`} className={`sp2 vx-page vx-accent-${accent}`} data-vx-page data-stage={stage}>
+      <header className="sp2-head">
         <div>
-          <span className="sp-name">{tr("The result")} · {tr(name)}</span>
+          <span className="sp-name">{tr(name)}</span>
           <h2>{tr(title)}</h2>
         </div>
+        <nav className="sp2-tabs" role="tablist" aria-label={tr("Results")}>
+          {labels.map((l, i) => (
+            <button key={l} type="button" role="tab" aria-selected={stage === i} data-done={i < stage || undefined} onClick={() => pick(i)}>
+              <i>{i + 1}</i>{l}
+              {stage === i && auto ? <b style={{ animationDuration: `${STAGE_MS[i]}ms` }} /> : null}
+            </button>
+          ))}
+        </nav>
       </header>
-      <div className="sp-focus-body">
-        <aside className="sp-aims">
-          {lead && <p>{highlight(tr(lead))}</p>}
-          {aims && <IntroLabels labels={aims.labels} tr={tr} />}
+      <div className="sp2-body">
+        <aside className="sp2-brief" onClick={stage ? () => pick(0) : undefined}>
+          <BriefView brief={brief} compact={stage > 0} />
         </aside>
-        <div className="sp-focus-poster">
-          <DoorView door={{ ...poster, question: tr(poster.question), name: tr(poster.name) }} seen={seen} />
+        <div className="sp2-stage" role="tabpanel" aria-label={labels[stage]}>
+          {stage === 1 && <DoorView key="m" door={{ ...microscope, question: tr(microscope.question), name: tr(microscope.name) }} seen={near} />}
+          {stage === 2 && <DoorView key="p" door={{ ...poster, question: tr(poster.question), name: tr(poster.name) }} seen={near} />}
+          {stage === 3 && (
+            <div className="sp2-lab">
+              <div className="sp2-lab-head">
+                <div><strong>{tr("Results laboratory")}</strong><small>{tr("Every figure behind the result: open any one, or walk through them all.")}</small></div>
+                <a className="sp-cta" href={enter}>{tr("Enter the results laboratory")} <i aria-hidden="true">↗</i></a>
+              </div>
+              <div className="sp-band">{lab}</div>
+            </div>
+          )}
         </div>
       </div>
-      <nav className="sp-deeper" aria-label="Go deeper">
-        <span>{tr("Go deeper")}</span>
-        <a href={`#${id}-microscope`}><strong>{tr("How each step works")}</strong><small>{tr("Component microscope")}</small><i aria-hidden="true">↓</i></a>
-        <a href={`#${id}-study`}><strong>{tr("Every figure behind the result")}</strong><small>{tr("Results laboratory")}</small><i aria-hidden="true">↓</i></a>
-      </nav>
     </section>
   );
+}
+
+function matchMediaReduced() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

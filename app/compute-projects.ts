@@ -11,7 +11,7 @@ export const COMPUTE_PROJECTS = [
   },
   {
     id: "post-training", number: "01", brand: "ADVANCED POST-TRAINING", accent: "rose",
-    category: "Reasoning, Alignment & Test-Time Scaling",
+    category: "Post-Training a Reasoning Model: SFT, GRPO & RL",
     badge: "REASONING MODEL RESEARCH · 2026",
     summary: "Improve verified reasoning across actual compute budgets. Follow Qwen3-4B through supervised learning, relative policy optimization, and fixed-checkpoint search, with explicit evidence gates.",
     proof: ["accuracy / compute curves", "independent verification", "run evidence pending"],

@@ -67,10 +67,17 @@ test("server-renders the recruiter-first portfolio", async () => {
   // Filmora is set aside (round 6); each compute project shows its architecture and a poster here.
   assert.doesNotMatch(html, /href="#filmora"/);
   // The home page keeps each project's architecture; its results page, microscope and laboratory branch off.
-  assert.doesNotMatch(html, /id="inference-second"/);
-  assert.doesNotMatch(html, /id="post-training-second"/);
+  // Research projects keep their result page on the home page: the brief, then one panel at a time.
+  assert.match(html, /id="inference-second"/);
+  assert.match(html, /id="post-training-second"/);
+  assert.match(html, /96 reasoning tasks/);
+  assert.match(html, /GSM8K \/ MATH style/);
+  assert.match(html, /NVIDIA H100 80 GB/);
+  assert.match(html, />Research projects</);
+  assert.match(html, />Personal projects</);
   assert.doesNotMatch(html, /id="(antigravity|mindscape)-microscope"/);
   assert.match(html, /href="\/inference[?#]/);
+  assert.doesNotMatch(html, /TEST-TIME SCALING · 2026/);
   assert.match(html, /href="\/mindscape#mindscape-microscope"/);
   assert.match(html, /href="\/antigravity#antigravity-microscope"/);
   // Roles are read as job descriptions: requirement on one side, typed evidence on the other.
@@ -78,7 +85,7 @@ test("server-renders the recruiter-first portfolio", async () => {
   assert.match(html, /class="pf-ev" data-kind="shipped"/);
   assert.match(html, /Wondershare Filmora/);
   assert.match(html, /Medical AI Clinician-Support Product/);
-  assert.match(html, /Open-Source, Research &amp; R&amp;D Experience/);
+  assert.match(html, /Internships, Research &amp; Open-Source Work/);
   assert.match(html, /PRODUCTION-GRADE SOFTWARE PRODUCT/);
   assert.match(html, /MEDICAL AI R&amp;D PROJECT/);
   assert.match(html, /250\+ completed interviews/);

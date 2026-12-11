@@ -211,3 +211,9 @@
   .cx-packet { display:none; }
   .cx-scene *, .cx-overview * { animation:none!important; transition:none!important; }
 }
+/* Grouped index: the internships card runs the full width as one short row. */
+.vx-shell .vx-project-index.cx-expanded-index .vx-project-grouped > .vx-project-card:nth-child(n) { min-height: 0; }
+.vx-shell .vx-project-index.cx-expanded-index .vx-project-grouped > .vx-project-card.vx-accent-blue:nth-child(n) { grid-column: 1 / -1; display: flex; flex-direction: row; align-items: center; gap: 22px; padding: 16px 22px; }
+.vx-shell .vx-project-index.cx-expanded-index .vx-project-grouped > .vx-project-card.vx-accent-blue h3 { font-size: 22px; line-height: 1.2; margin: 0; white-space: nowrap; }
+.vx-shell .vx-project-index.cx-expanded-index .vx-project-grouped > .vx-project-card.vx-accent-blue .vx-project-meta { flex: 0 0 auto; }
+@media (max-width: 720px) { .vx-shell .vx-project-index.cx-expanded-index .vx-project-grouped > .vx-project-card.vx-accent-blue:nth-child(n) { flex-direction: column; align-items: flex-start; } .vx-shell .vx-project-index.cx-expanded-index .vx-project-grouped > .vx-project-card.vx-accent-blue h3 { white-space: normal; } }

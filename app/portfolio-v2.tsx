@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, lazy, Suspense } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, lazy, Suspense, Fragment } from "react";
 import {
   AntigravityOverview,
   FilmoraOverview,
@@ -27,8 +27,8 @@ const LabSlot = ({ domain }: { domain: "inference" | "training" }) => (
   </Suspense>
 );
 import { ProjectPoster } from "./posters/posters";
-import { ProjectSecondPage, type Guide } from "./project-second-page";
-import { GlyphCurves, GlyphLean, GlyphBigPicture, GlyphServingMap } from "./compute/stagecraft/glyphs";
+import { ProjectSecondPage } from "./project-second-page";
+import { TRAINING_BRIEF, INFERENCE_BRIEF } from "./posters/brief-data";
 import { LabPreview } from "./compute/stagecraft/lab-preview";
 import { ConclusionBoard, conclusionFromProof, type ConclusionSpec } from "./conclusion-board";
 import { INFERENCE_CONCLUSION, INFERENCE_SAVING, TRAINING_RESULT, TRAINING_CONCLUSION } from "./posters/conclusion-data";
@@ -122,7 +122,7 @@ const ALL_PROJECTS = [
     id: "research",
     number: "05",
     brand: "RESEARCH ENGINEERING",
-    category: "Open-Source, Research & R&D Experience",
+    category: "Internships, Research & Open-Source Work",
     badge: "OPEN SOURCE · RESEARCH · R&D",
     summary: "Six focused builds across open-source benchmark engineering, research internships, corporate R&D, browser-native perception, controlled generative video, and embedded intelligence—each presented through its mechanism, constraints, and evaluation evidence.",
     proof: ["open-source benchmark contribution", "2 research experiences", "3 engineering internships"],
@@ -1184,7 +1184,7 @@ function useTypeOnView(
 /** Spotlight cycle for the project cards: one quick lap, then a slow lap, looping. */
 const SPOT_DURATIONS = [3600, 3600, 3600, 3600];
 
-const INDEX_SUB_EN = "Five project walkthroughs and a research collection, with the engineering visible.";
+const INDEX_SUB_EN = "Two research projects, two personal projects, then internships, research and open source.";
 
 function ProjectIndex() {
   const reducedMotion = useReducedMotion();
@@ -1226,7 +1226,7 @@ function ProjectIndex() {
   return (
     <section ref={indexRef} id="projects" className="vx-project-index cx-expanded-index vx-section-shell vx-page" data-vx-page>
       <div className="vx-section-heading">
-        <span>SELECTED WORK / FIVE CHAPTERS</span>
+        <span>SELECTED WORK / RESEARCH · PERSONAL · INTERNSHIPS</span>
         <h2 ref={headingRef} className={`vx-typed-h ${hook.done ? "is-done" : ""}`} aria-label="So, what did I build?">
           <span className="vx-typed-live" aria-hidden="true">
             <em className="vx-paint-target">{hook.visible}</em>
@@ -1241,15 +1241,17 @@ function ProjectIndex() {
           </span>
           <b className="vx-typed-ghost" aria-hidden="true">{INDEX_SUB}</b>
         </p>
-        <p>The walkthrough starts automatically when a project reaches the viewport. Pause only when you want to inspect a state.</p>
       </div>
-      <div className="vx-project-grid">
+      <div className="vx-project-grid vx-project-grouped">
+        <h3 className="vx-group-label" data-group="research">Research projects</h3>
+        <h3 className="vx-group-label" data-group="personal">Personal projects</h3>
         {PROJECTS.map((project, cardIdx) => {
           const active = currentSpot === cardIdx;
           return (
+            <Fragment key={project.id}>
+            {project.id === "research" && <h3 className="vx-group-label" data-group="internships">Internships, research &amp; open source</h3>}
             <a
               href={`#${project.id}`}
-              key={project.id}
               className={`vx-project-card vx-accent-${project.accent} ${active ? "is-spotlit" : ""} ${project.id === "inference" || project.id === "post-training" ? "cx-compute-card" : ""}`}
               data-active={active}
               onPointerEnter={() => setManualSpot(cardIdx)}
@@ -1278,6 +1280,7 @@ function ProjectIndex() {
               <div className="vx-project-topology" aria-hidden="true"><i /><i /><i /><i /><b /></div>
               <strong>Explore architecture <i>↘</i></strong>
             </a>
+            </Fragment>
           );
         })}
       </div>
@@ -1708,7 +1711,7 @@ function CaseHeading({
   const typedTitle = useTypeOnView(titleRef, title, 46);
   return (
     <div className={`vx-case-heading vx-accent-${accent}`}>
-      <span>{number} / {brand}</span>
+      <span>{/POST-TRAINING|INFERENCE/.test(brand) ? "RESEARCH PROJECT" : "PERSONAL PROJECT"} · {number} / {brand}</span>
       <small>{category}</small>
       <h2 ref={titleRef} className="vx-typed-h" aria-label={title}>
         <span className="vx-typed-live" aria-hidden="true">
@@ -1779,7 +1782,7 @@ function FlagshipChapter({
     observeSelector: ".vx-walkthrough",
   });
   // On the home page the two main projects' architecture hands on to its second page once every step has been lit.
-  usePageHandoff(overviewRef, part === "overview" && compute && overviewController.complete, id === "post-training" ? "inference" : "mindscape", ARCH_STEP_MS + 600);
+  usePageHandoff(overviewRef, part === "overview" && compute && overviewController.complete, results ? `${id}-second` : id === "post-training" ? "inference" : "mindscape", ARCH_STEP_MS + 600);
   const moveToMicroscope = useChapterHandoff({
     overviewRef,
     microscopeRef,
@@ -1846,10 +1849,10 @@ function FlagshipChapter({
             />
           </div>
           {(id === "inference" || id === "post-training") ? (
-            <a className="vx-architecture-handoff" href={part === "overview" ? withBase(`/${id}#${id}-second`) : `#${id}-second`}>
+            <a className="vx-architecture-handoff" href={results ? `#${id}-second` : withBase(`/${id}#${id}-second`)}>
               <span>See what it achieved</span>
-              <strong>{part === "overview" ? "Open the project: result, steps and figures" : "The result"}</strong>
-              <i>{part === "overview" ? "↗" : "↓"}</i>
+              <strong>{results ? "The result: model, techniques, gains" : "Open the project: result, steps and figures"}</strong>
+              <i>{results ? "↓" : "↗"}</i>
             </a>
           ) : part === "overview" ? (
             <a className="vx-architecture-handoff" href={`${deep}#${id}-microscope`}>
@@ -1996,8 +1999,8 @@ export function InferenceChapter({ part = "full", results }: { part?: "overview"
 export function TrainingChapter({ part = "full", results }: { part?: "overview" | "full"; results?: React.ReactNode }) {
   return <FlagshipChapter part={part} results={results}
     id="post-training" number="01" brand="ADVANCED POST-TRAINING"
-    category="ALIGNMENT · RL OPTIMIZATION · TEST-TIME SCALING · 2026"
-    title="A foundation model learns to reason, then spends compute checking its work."
+    category="POST-TRAINING · SFT · GRPO · REINFORCEMENT LEARNING · 2026"
+    title="A 4B model learns to reason better, then to reason cheaper."
     copy="I developed a ⟪Qwen3-4B reasoning-model post-training pipeline⟫ using supervised reasoning fine-tuning and reinforcement-based preference optimization. The iterative loop combines ⟪SFT, GRPO-style policy updates, verifier-guided trajectories, and test-time compute scaling⟫ for mathematics, multi-step logic, and long-horizon software engineering."
     accent="rose" steps={TRAINING_STEPS} Overview={TrainingOverview} Visual={TrainingVisual}
     architecturePath={[0,1,3,5,7]} proof={TRAINING_PROOF} conclusion={TRAINING_CONCLUSION}
@@ -2165,7 +2168,7 @@ function ResearchSection() {
     <div ref={sequenceRef} className="vx-research-sequence" data-motion-paused={!playing}>
       <section id="research" className="vx-research vx-research-page vx-section-shell vx-page" data-vx-page>
         <div className="vx-research-heading">
-          <span>05 / OPEN SOURCE · RESEARCH · R&amp;D</span>
+          <span>05 / INTERNSHIPS · RESEARCH · OPEN SOURCE</span>
           <h2>Open-source, research, internship, and R&amp;D work—six systems with the mechanism visible.</h2>
           <div>
             <p>Each record shows what ran, how it was evaluated, and what the work produced.</p>
@@ -2364,37 +2367,7 @@ function MiniMicroscope({ id, accent, brand, steps, Visual, proof, conclusion }:
   );
 }
 
-const TRAINING_GUIDE: Guide = {
-  intro: [
-    "In this project, we took a small model, Qwen3-4B, and applied *advanced post-training* to see how its behaviour scales on maths and coding",
-    { labels: [
-      { title: "More intelligence", note: "higher accuracy", items: ["SFT + LoRA", "GRPO", "Test-time scaling"], Glyph: GlyphCurves },
-      { title: "Less computation", note: "fewer GPU-seconds", items: ["Lean RL", "Elastic RL on 64 GPUs"], Glyph: GlyphLean },
-    ] },
-  ],
-  steps: [
-    { text: "How does each step work? The *microscope* walks through every training step, live.", target: "microscope" },
-    { text: "What did each step give? *Higher accuracy* at every step, then the same answers in fewer tokens.", target: "poster" },
-    { text: "The *results laboratory* holds every figure: the manifold, the training film, every task that changed.", target: "lab" },
-  ],
-  cta: "Enter the *results laboratory* to explore the whole project in depth",
-};
-const INFERENCE_GUIDE: Guide = {
-  intro: [
-    "Inference optimization is *two problems*",
-    { labels: [
-      { title: "The same intelligence at cheaper cost", items: ["Continuous batching", "Prefix caching", "FP8 prefill & decode"], Glyph: GlyphBigPicture },
-      { title: "Serving under load", items: ["Chunked prefill", "Speculative decoding", "Cache-aware routing", "CPU/GPU overlap"], Glyph: GlyphServingMap },
-    ] },
-  ],
-  steps: [
-    { text: "How is a request served? The *microscope* follows one, component by component.", target: "microscope" },
-    { text: "What did each lever save? *Less GPU time* per correct answer, lever by lever.", target: "poster" },
-    { text: "The *results laboratory* holds every figure: the serving dial, the replay, the four serving techniques.", target: "lab" },
-  ],
-  cta: "Enter the *results laboratory* to explore the whole project in depth",
-};
-function ComputeSecondPage({ domain }: { domain: "inference" | "training" }) {
+function ComputeSecondPage({ domain, next }: { domain: "inference" | "training"; next?: string }) {
   const training = domain === "training";
   const id = training ? "post-training" : "inference";
   const href = withBase(`/${id}`);
@@ -2403,11 +2376,12 @@ function ComputeSecondPage({ domain }: { domain: "inference" | "training" }) {
       id={id}
       accent={training ? "rose" : "amber"}
       name={training ? "Advanced post-training" : "Inference optimization"}
-      title={training ? `Accuracy ${Math.round((100 * TRAINING_RESULT.from) / 96)}% → ${Math.round((100 * TRAINING_RESULT.to) / 96)}%, then the same answers with ${TRAINING_RESULT.fewer}% fewer tokens` : `Same intelligence at ${INFERENCE_SAVING}% less compute, optimized under load`}
+      title={training ? `Post-training Qwen3-4B: accuracy ${Math.round((100 * TRAINING_RESULT.from) / 96)}% → ${Math.round((100 * TRAINING_RESULT.to) / 96)}% on a 96-task reasoning eval, then ${TRAINING_RESULT.fewer}% fewer tokens` : `Serving Qwen3-4B on H100s: ${INFERENCE_SAVING}% less GPU time per correct answer, and faster under load`}
+      brief={training ? TRAINING_BRIEF : INFERENCE_BRIEF}
+      stages={training ? ["How each training step works", "What each step gave", "Results laboratory"] : ["How a request is served", "What each lever saved", "Results laboratory"]}
       enter={`${href}?labnav=show#${id}-study`}
       lab={<LabPreview training={training} />}
-      guide={training ? TRAINING_GUIDE : INFERENCE_GUIDE}
-      next={`${id}-study`}
+      next={next}
       doors={[
         { key: "microscope", question: training ? "How does each training step work?" : "How is a request actually served?", name: training ? "Step by step, in the microscope" : "Request by request, in the microscope", href: `${href}#${id}-microscope`, node: training
           ? <MiniMicroscope id={id} accent="rose" brand="ADVANCED POST-TRAINING" steps={TRAINING_STEPS} Visual={TrainingVisual} proof={TRAINING_PROOF} conclusion={TRAINING_CONCLUSION} />
@@ -2438,11 +2412,10 @@ export function PortfolioV2({ qr, siteUrl }: { qr?: string; siteUrl?: string } =
         <Hero reducedMotion={reducedMotion} />
         <ProfileSection />
         <ProjectIndex />
-        {/* Two levels: the architecture and a live second page here; microscope and laboratory on /post-training and /inference */}
-        {/* The home page carries each project's architecture only; its results, microscope and
-            laboratory branch off to the project's own page, so one screen says one thing. */}
-        <TrainingChapter part="overview" />
-        <InferenceChapter part="overview" />
+        {/* Research projects: architecture, then the result page. Microscopes and laboratories live on each project's page. */}
+        <TrainingChapter part="overview" results={<ComputeSecondPage domain="training" next="inference" />} />
+        <InferenceChapter part="overview" results={<ComputeSecondPage domain="inference" next="mindscape" />} />
+        {/* Personal projects. */}
         <MindScapeChapter part="overview" />
         <AntigravityChapter part="overview" />
         <ResearchSection />
