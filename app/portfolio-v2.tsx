@@ -27,6 +27,7 @@ const LabSlot = ({ domain }: { domain: "inference" | "training" }) => (
   </Suspense>
 );
 import { ProjectPoster } from "./posters/posters";
+import { ProjectCards } from "./project-cards";
 import { ProjectSecondPage, type Guide } from "./project-second-page";
 import { GlyphCurves, GlyphLean, GlyphBigPicture, GlyphServingMap } from "./compute/stagecraft/glyphs";
 import { LabPreview } from "./compute/stagecraft/lab-preview";
@@ -992,7 +993,7 @@ function HeroProjectDeck({ reducedMotion, ready }: { reducedMotion: boolean; rea
           return (
             <a
               key={project.id}
-              href={`#${project.id}`}
+              href={project.id === "research" ? "#research" : withBase(`/${project.id}/`)}
               className={`vx-deck-card vx-accent-${project.accent} ${project.id === "inference" || project.id === "post-training" ? "cx-compute-deck" : ""}`}
               data-position={offset}
               tabIndex={ready && active ? 0 : -1}
@@ -1179,110 +1180,6 @@ function useTypeOnView(
     done: reducedMotion || n >= text.length,
     started: reducedMotion || started,
   };
-}
-
-/** Spotlight cycle for the project cards: one quick lap, then a slow lap, looping. */
-const SPOT_DURATIONS = [3600, 3600, 3600, 3600];
-
-const INDEX_SUB_EN = "Five project walkthroughs and a research collection, with the engineering visible.";
-
-function ProjectIndex() {
-  const reducedMotion = useReducedMotion();
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const hook = useTypeOnView(headingRef, "So, what did I build?", 22);
-  const INDEX_SUB = useTr()(INDEX_SUB_EN);
-  const [subN, setSubN] = useState(0);
-  useEffect(() => {
-    if (reducedMotion) return;
-    if (!hook.done || subN >= INDEX_SUB.length) return;
-    const timer = window.setTimeout(() => setSubN((v) => v + 1), 24);
-    return () => window.clearTimeout(timer);
-  }, [hook.done, reducedMotion, subN, INDEX_SUB.length]);
-  const visibleSubN = reducedMotion ? INDEX_SUB.length : subN;
-  const sub = { visible: INDEX_SUB.slice(0, visibleSubN), done: visibleSubN >= INDEX_SUB.length };
-  const [spot, setSpot] = useState(-1);
-  const [toured, setToured] = useState(false);
-  const [manualSpot, setManualSpot] = useState<number | null>(null);
-  useEffect(() => {
-    if (!sub.done) return;
-    if (reducedMotion) return;
-    let step = 0;
-    let timer = 0;
-    const tick = () => {
-      setSpot(step % PROJECTS.length);
-      timer = window.setTimeout(() => {
-        step += 1;
-        if (step === PROJECTS.length) setToured(true);
-        tick();
-      }, SPOT_DURATIONS[step % SPOT_DURATIONS.length]);
-    };
-    tick();
-    return () => window.clearTimeout(timer);
-  }, [reducedMotion, sub.done]);
-  const currentSpot = manualSpot ?? (reducedMotion ? 0 : spot < 0 ? 0 : spot);
-  // After one pass over the four projects, the walk moves on to the first main project.
-  const indexRef = useRef<HTMLElement>(null);
-  usePageHandoff(indexRef, toured, "post-training", 900);
-  return (
-    <section ref={indexRef} id="projects" className="vx-project-index cx-expanded-index vx-section-shell vx-page" data-vx-page>
-      <div className="vx-section-heading">
-        <span>SELECTED WORK / FIVE CHAPTERS</span>
-        <h2 ref={headingRef} className={`vx-typed-h ${hook.done ? "is-done" : ""}`} aria-label="So, what did I build?">
-          <span className="vx-typed-live" aria-hidden="true">
-            <em className="vx-paint-target">{hook.visible}</em>
-            {hook.started && !hook.done ? <i className="vx-type-caret" /> : null}
-          </span>
-          <b className="vx-typed-ghost" aria-hidden="true">So, what did I build?</b>
-        </h2>
-        <p className="vx-typed-sub">
-          <span className="vx-typed-live" aria-hidden="true">
-            {hook.done ? sub.visible : ""}
-            {hook.done && !sub.done ? <i className="vx-type-caret" /> : null}
-          </span>
-          <b className="vx-typed-ghost" aria-hidden="true">{INDEX_SUB}</b>
-        </p>
-        <p>The walkthrough starts automatically when a project reaches the viewport. Pause only when you want to inspect a state.</p>
-      </div>
-      <div className="vx-project-grid">
-        {PROJECTS.map((project, cardIdx) => {
-          const active = currentSpot === cardIdx;
-          return (
-            <a
-              href={`#${project.id}`}
-              key={project.id}
-              className={`vx-project-card vx-accent-${project.accent} ${active ? "is-spotlit" : ""} ${project.id === "inference" || project.id === "post-training" ? "cx-compute-card" : ""}`}
-              data-active={active}
-              onPointerEnter={() => setManualSpot(cardIdx)}
-              onPointerLeave={() => setManualSpot(null)}
-              onFocus={() => setManualSpot(cardIdx)}
-              onBlur={() => setManualSpot(null)}
-            >
-              <div className="vx-project-meta"><span>{project.number}</span><i>{project.brand}</i></div>
-              <small className="vx-project-badge">{project.badge}</small>
-              <h3>{project.category}</h3>
-              {(project.id === "inference" || project.id === "post-training") && <ComputeProjectPreview domain={project.id === "inference" ? "inference" : "training"}/>}
-              <div className="vx-project-card-switch" data-face={active || project.id === "inference" || project.id === "post-training" ? "summary" : "architecture"}>
-                <div className="vx-project-card-summary" aria-hidden={project.id !== "inference" && project.id !== "post-training" && !active}>
-                  <p>{project.summary}</p>
-                  <div className="vx-project-proof">{project.proof.map((item) => <span key={item}>{item}</span>)}</div>
-                </div>
-                <div className="vx-project-mini-architecture" aria-hidden={active}>
-                  <span>COMPRESSED SYSTEM FLOW</span>
-                  <ol>
-                    {project.architecture.map((node, index) => (
-                      <li key={node}><i>{String(index + 1).padStart(2, "0")}</i><strong>{node}</strong><b /></li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
-              <div className="vx-project-topology" aria-hidden="true"><i /><i /><i /><i /><b /></div>
-              <strong>Explore architecture <i>↘</i></strong>
-            </a>
-          );
-        })}
-      </div>
-    </section>
-  );
 }
 
 function StageControls({ controller, total }: { controller: SequenceController; total: number }) {
@@ -2431,20 +2328,14 @@ export function PortfolioV2({ qr, siteUrl }: { qr?: string; siteUrl?: string } =
         <div className="vx-cursor-light" aria-hidden="true" />
         <header className="vx-header">
           <a href="#top" className="vx-brand" aria-label="Yashwant Bhyri, portfolio home"><span>YB</span><div><strong>Yashwant Bhyri</strong><small>{t.brand.subtitle}</small></div></a>
-          <nav aria-label="Portfolio navigation"><a href="#profile">{t.nav.profile}</a><a href="#projects">{t.nav.projects}</a><a href="#post-training">Post-training</a><a href="#inference">Inference</a><a href="#mindscape">{t.nav.mindscape}</a><a href="#antigravity">{t.nav.antigravity}</a><a href="#research">{t.nav.research}</a><a href="#contact">{t.nav.contact}</a></nav>
+          <nav aria-label="Portfolio navigation"><a href="#profile">{t.nav.profile}</a><a href="#projects">{t.nav.projects}</a><a href="#research">{t.nav.research}</a><a href="#contact">{t.nav.contact}</a></nav>
           <a className="vx-header-resume" href={assetPath("/yashwant-bhyri-resume.pdf")} target="_blank" rel="noreferrer">{t.resume}</a>
           <LangSwitch />
         </header>
         <Hero reducedMotion={reducedMotion} />
         <ProfileSection />
-        <ProjectIndex />
-        {/* Two levels: the architecture and a live second page here; microscope and laboratory on /post-training and /inference */}
-        {/* The home page carries each project's architecture only; its results, microscope and
-            laboratory branch off to the project's own page, so one screen says one thing. */}
-        <TrainingChapter part="overview" />
-        <InferenceChapter part="overview" />
-        <MindScapeChapter part="overview" />
-        <AntigravityChapter part="overview" />
+        {/* One card per project, one result each; architecture, result and figures live on the project's page. */}
+        <ProjectCards />
         <ResearchSection />
         <ContactSection qr={qr} siteUrl={siteUrl} />
         <ContactDock />
