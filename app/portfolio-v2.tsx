@@ -1846,9 +1846,9 @@ function FlagshipChapter({
             />
           </div>
           {(id === "inference" || id === "post-training") ? (
-            <a className="vx-architecture-handoff" href={part === "overview" ? withBase(`/${id}?labnav=show#${id}-study`) : `#${id}-study`}>
+            <a className="vx-architecture-handoff" href={part === "overview" ? withBase(`/${id}#${id}-second`) : `#${id}-second`}>
               <span>See what it achieved</span>
-              <strong>Enter the results laboratory</strong>
+              <strong>{part === "overview" ? "Open the project: result, steps and figures" : "The result"}</strong>
               <i>{part === "overview" ? "↗" : "↓"}</i>
             </a>
           ) : part === "overview" ? (
@@ -2468,17 +2468,17 @@ export function ProjectDepthPage({ domain }: { domain: "inference" | "training" 
         <Link href="/" className="vx-brand" aria-label="Yashwant Bhyri, portfolio home"><span>YB</span><div><strong>Yashwant Bhyri</strong><small>{t.brand.subtitle}</small></div></Link>
         <nav aria-label="Project navigation">
           <Link href="/#projects">All projects</Link>
-          <a href={`#${id}`}>Architecture</a>
-          <a href={`#${id}-second`}>Results</a>
-          <a href={`#${id}-study`}>Results laboratory</a>
-          <a href={`#${id}-microscope`}>Component microscope</a>
+          <a href={`#${id}`}>What I built</a>
+          <a href={`#${id}-second`}>The result</a>
+          <a href={`#${id}-microscope`}>Step by step</a>
+          <a href={`#${id}-study`}>Every figure</a>
         </nav>
         <a className="vx-header-resume" href={assetPath("/yashwant-bhyri-resume.pdf")} target="_blank" rel="noreferrer">{t.resume}</a>
         <LangSwitch />
       </header>
-      {domain === "inference"
-        ? <InferenceChapter results={<><ComputeSecondPage domain={domain} /><LabSlot domain={domain} /></>} />
-        : <TrainingChapter results={<><ComputeSecondPage domain={domain} /><LabSlot domain={domain} /></>} />}
+      {/* One question per page: what was built, what it achieved, how each step works, then every figure. */}
+      {domain === "inference" ? <InferenceChapter results={<ComputeSecondPage domain={domain} />} /> : <TrainingChapter results={<ComputeSecondPage domain={domain} />} />}
+      <LabSlot domain={domain} />
       <ContactDock />
     </main>
   );

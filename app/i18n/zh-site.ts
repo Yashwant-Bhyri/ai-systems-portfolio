@@ -7,6 +7,14 @@
 export const ZH_SITE: Record<string, string> = {
   // ── header, navigation, common ──
   "Skip to portfolio content": "跳到作品内容",
+  "The result": "结果",
+  "Go deeper": "深入了解",
+  "How each step works": "每一步如何运作",
+  "Every figure behind the result": "结果背后的全部图表",
+  "Open the project: result, steps and figures": "打开项目：结果、步骤与图表",
+  "What I built": "我构建了什么",
+  "Step by step": "逐步讲解",
+  "Every figure": "全部图表",
   "Post-training": "后训练",
   "Inference": "推理优化",
   "Contact me": "联系我",

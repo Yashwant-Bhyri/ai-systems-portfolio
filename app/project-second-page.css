@@ -160,3 +160,34 @@
 .vx-shell .lc-preview { background: rgba(10,14,19,.9); box-shadow: inset 0 0 0 1px rgba(230,237,244,.2); }
 .lc-preview-value mark { color: #fff; }
 .lc-band .lg { --active-accent: #c9d2db; }
+
+/* ── The result, alone on its page: aims at the left, the poster on stage, two ways deeper below. ── */
+.sp-page.sp-focus { gap: 18px; }
+.sp-focus .sp-head { padding-right: 150px; }
+.sp-focus .sp-head h2 { font-size: clamp(26px, 2.5vw, 38px); max-width: 32ch; text-wrap: balance; }
+.sp-focus-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(260px, 0.28fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.sp-aims { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sp-aims > p { margin: 0; color: #c9d2db; font: 400 16px/24px var(--font-geist-sans), sans-serif; text-wrap: pretty; }
+.sp-aims .il-row { flex-direction: column; align-items: stretch; gap: 10px; }
+.sp-aims .il-row li.il-group { min-width: 0; flex: 0 0 auto; gap: 10px; padding: 14px 16px; border-radius: 12px; font-size: 17px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--active-accent) 45%, transparent); }
+.sp-aims .il-art { height: 54px; margin: 0; }
+.sp-aims .il-row li i { width: 24px; height: 24px; font-size: 13px; }
+.sp-aims .il-head { gap: 10px; }
+.sp-aims .il-head small { font-size: 13px; line-height: 17px; }
+.sp-aims .il-items { gap: 5px; }
+.sp-aims .il-items em { padding: 3px 9px; border-radius: 10px; font-size: 12.5px; line-height: 17px; }
+.sp-focus-poster { min-width: 0; height: 100%; display: flex; align-items: center; }
+.sp-focus-poster .sp-door { width: 100%; }
+.vx-shell .sp-focus .sp-window { width: 100%; aspect-ratio: 1512 / 860; max-height: 100%; }
+.sp-focus .sp-door-text { display: none; }
+.sp-deeper { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sp-deeper > span { margin-right: 6px; color: #7f8b96; font: 500 11px/14px var(--font-geist-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+.vx-shell .sp-deeper a { display: inline-flex; align-items: baseline; gap: 10px; padding: 11px 18px; border-radius: 12px; text-decoration: none; color: #fff; background: rgba(10, 14, 19, 0.8); box-shadow: inset 0 0 0 1px rgba(230, 237, 244, 0.14); transition: box-shadow 0.2s, transform 0.16s; }
+.vx-shell .sp-deeper a:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--active-accent) 75%, transparent); transform: translateY(-1px); }
+.sp-deeper strong { font: 500 15px/20px var(--font-geist-sans), sans-serif; }
+.sp-deeper small { color: #8a96a2; font: 400 12.5px/16px var(--font-geist-mono), monospace; }
+.sp-deeper i { font-style: normal; color: var(--active-accent); }
+@media (max-width: 1000px) {
+  .sp-focus-body { grid-template-columns: 1fr; }
+  .sp-focus .sp-head { padding-right: 0; }
+}
